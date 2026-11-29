@@ -2,13 +2,14 @@ import React, { useState } from 'https://esm.sh/react@18.2.0';
 import {
   AlertTriangle, ArrowLeft, CheckCircle2, Eye, EyeOff, Lock, Mail, Store, UserCog
 } from 'https://esm.sh/lucide-react@0.292.0';
-import { doc, serverTimestamp, writeBatch } from './firestore-runtime-v94.js?v=112';
+import { doc, serverTimestamp, runTransaction } from './firestore-runtime-v94.js?v=113';
 import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
-  signInWithEmailAndPassword
+  signInWithEmailAndPassword,
+  signOut
 } from 'https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js';
-import { APP_ID, auth, db } from './firebase-config.js?v=112';
+import { APP_ID, auth, db } from './firebase-config.js?v=113';
 import { maskPhone } from './utils.js?v=74';
 
 const EMAIL_STORAGE_KEY = 'registro-vendas:login-email:v1';
@@ -59,7 +60,7 @@ const PasswordField = ({ value, onChange, visible, onToggle, placeholder, autoCo
   }, visible ? React.createElement(EyeOff, { size: 18 }) : React.createElement(Eye, { size: 18 }))
 );
 
-export const AuthScreen = () => {
+export const AuthScreen = ({ incompleteUser }) => {
   const rememberedEmail = readRememberedEmail();
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState(rememberedEmail);
@@ -73,14 +74,15 @@ export const AuthScreen = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const loginMode = mode === 'login' && !incompleteUser;
 
   const clearFeedback = () => { setError(''); setNotice(''); };
 
-  const createInitialUserData = async uid => {
-    const normalizedEmail = normalizeEmail(email);
+  const createInitialUserData = async account => {
+    const uid = account.uid;
     const profile = {
       uid,
-      email: normalizedEmail,
+      email: normalizeEmail(account.email),
       name: fullName.trim() || 'Usuário',
       storeName: storeName.trim() || 'Minha Hinode',
       phone,
@@ -89,10 +91,13 @@ export const AuthScreen = () => {
       status: 'pending',
       createdAt: serverTimestamp()
     };
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'artifacts', APP_ID, 'users', uid, 'profile', 'info'), profile);
-    batch.set(doc(db, 'artifacts', APP_ID, 'public', 'data', 'all_users', uid), profile);
-    await batch.commit();
+    const profileRef = doc(db, 'artifacts', APP_ID, 'users', uid, 'profile', 'info');
+    const directoryRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'all_users', uid);
+    await runTransaction(db, async transaction => {
+      if ((await transaction.get(profileRef)).exists()) return;
+      transaction.set(profileRef, profile);
+      transaction.set(directoryRef, profile);
+    });
   };
 
   const handleLogin = async event => {
@@ -106,6 +111,7 @@ export const AuthScreen = () => {
       persistRememberedEmail(normalizedEmail, rememberEmail);
     } catch (loginError) {
       setError(authErrorMessage(loginError));
+    } finally {
       setLoading(false);
     }
   };
@@ -127,18 +133,23 @@ export const AuthScreen = () => {
 
   const handleRegister = async event => {
     event.preventDefault();
-    const normalizedEmail = normalizeEmail(email);
-    if (!normalizedEmail || !fullName.trim() || !phone || !password) return setError('Preencha e-mail, nome, WhatsApp e senha.');
-    if (password.length < 6) return setError('Crie uma senha com pelo menos 6 caracteres.');
-    if (password !== confirmPassword) return setError('As senhas não coincidem.');
+    const normalizedEmail = normalizeEmail(incompleteUser?.email || email);
+    if (!fullName.trim() || !phone) return setError('Preencha seu nome e WhatsApp.');
+    if (!incompleteUser) {
+      if (!normalizedEmail || !password) return setError('Preencha seu e-mail e senha.');
+      if (password.length < 6) return setError('Crie uma senha com pelo menos 6 caracteres.');
+      if (password !== confirmPassword) return setError('As senhas não coincidem.');
+    }
     clearFeedback();
     setLoading(true);
+    let account = incompleteUser;
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
-      await createInitialUserData(userCredential.user.uid);
+      if (!account) account = (await createUserWithEmailAndPassword(auth, normalizedEmail, password)).user;
+      await createInitialUserData(account);
       persistRememberedEmail(normalizedEmail, rememberEmail);
     } catch (registerError) {
-      setError(authErrorMessage(registerError, 'register'));
+      setError(account ? 'Não foi possível enviar a solicitação. Confira a conexão e tente novamente.' : authErrorMessage(registerError, 'register'));
+    } finally {
       setLoading(false);
     }
   };
@@ -156,15 +167,15 @@ export const AuthScreen = () => {
       React.createElement('div', { className: 'auth71-brand' },
         React.createElement('div', { className: 'auth71-brand-mark' }, React.createElement(Store, { size: 29 })),
         React.createElement('div', null,
-          React.createElement('h1', { id: 'auth-title' }, mode === 'login' ? 'Acesse sua loja' : 'Crie sua conta'),
-          React.createElement('p', null, mode === 'login' ? 'Entre direto com e-mail e senha.' : 'Depois do cadastro, aguarde a liberação do administrador.')
+          React.createElement('h1', { id: 'auth-title' }, incompleteUser ? 'Conclua seu cadastro' : loginMode ? 'Acesse sua loja' : 'Crie sua conta'),
+          React.createElement('p', null, incompleteUser ? 'Confirme seus dados para solicitar a aprovação do administrador.' : loginMode ? 'Entre direto com e-mail e senha.' : 'Depois do cadastro, aguarde a liberação do administrador.')
         )
       ),
 
       error && React.createElement('div', { className: 'auth71-feedback is-error', role: 'alert' }, React.createElement(AlertTriangle, { size: 17 }), React.createElement('span', null, error)),
       notice && React.createElement('div', { className: 'auth71-feedback is-success', role: 'status' }, React.createElement(CheckCircle2, { size: 17 }), React.createElement('span', null, notice)),
 
-      mode === 'login'
+      loginMode
         ? React.createElement('form', { className: 'auth71-form', noValidate: true, onSubmit: handleLogin },
           React.createElement('label', { className: 'auth71-field' },
             React.createElement('span', null, 'E-mail'),
@@ -210,22 +221,25 @@ export const AuthScreen = () => {
           )
         )
         : React.createElement('form', { className: 'auth71-form', noValidate: true, onSubmit: handleRegister },
-          React.createElement('button', { type: 'button', onClick: () => switchMode('login'), className: 'auth71-back' }, React.createElement(ArrowLeft, { size: 16 }), 'Voltar para o login'),
+          React.createElement('button', { type: 'button', disabled: loading, onClick: async () => {
+            if (incompleteUser) await signOut(auth);
+            switchMode('login');
+          }, className: 'auth71-back' }, React.createElement(ArrowLeft, { size: 16 }), 'Voltar para o login'),
           React.createElement('label', { className: 'auth71-field' },
             React.createElement('span', null, 'E-mail'),
-            React.createElement('div', { className: 'auth71-input-wrap' }, React.createElement(Mail, { size: 19 }), React.createElement('input', { autoFocus: true, type: 'email', inputMode: 'email', autoCapitalize: 'none', autoComplete: 'email', value: email, onChange: event => setEmail(event.target.value), placeholder: 'seu@email.com', required: true }))
+            React.createElement('div', { className: 'auth71-input-wrap' }, React.createElement(Mail, { size: 19 }), React.createElement('input', { autoFocus: !incompleteUser, readOnly: !!incompleteUser, type: 'email', inputMode: 'email', autoCapitalize: 'none', autoComplete: 'email', value: incompleteUser?.email || email, onChange: event => setEmail(event.target.value), placeholder: 'seu@email.com', required: true }))
           ),
           React.createElement('div', { className: 'auth71-register-grid' },
             React.createElement('label', { className: 'auth71-field' }, React.createElement('span', null, 'Nome completo'), React.createElement('input', { value: fullName, onChange: event => setFullName(event.target.value), autoComplete: 'name', placeholder: 'Seu nome', required: true })),
             React.createElement('label', { className: 'auth71-field' }, React.createElement('span', null, 'WhatsApp'), React.createElement('input', { type: 'tel', inputMode: 'tel', value: phone, onChange: event => setPhone(maskPhone(event.target.value)), autoComplete: 'tel', placeholder: '(00) 00000-0000', maxLength: 15, required: true }))
           ),
           React.createElement('label', { className: 'auth71-field' }, React.createElement('span', null, 'Nome da loja (opcional)'), React.createElement('div', { className: 'auth71-input-wrap' }, React.createElement(UserCog, { size: 19 }), React.createElement('input', { value: storeName, onChange: event => setStoreName(event.target.value), autoComplete: 'organization', placeholder: 'Minha loja' }))),
-          React.createElement('div', { className: 'auth71-register-grid' },
+          !incompleteUser && React.createElement('div', { className: 'auth71-register-grid' },
             React.createElement('label', { className: 'auth71-field' }, React.createElement('span', null, 'Senha'), React.createElement(PasswordField, { value: password, onChange: event => setPassword(event.target.value), visible: showPassword, onToggle: () => setShowPassword(visible => !visible), placeholder: 'Mínimo 6 caracteres', autoComplete: 'new-password' })),
             React.createElement('label', { className: 'auth71-field' }, React.createElement('span', null, 'Confirmar senha'), React.createElement(PasswordField, { value: confirmPassword, onChange: event => setConfirmPassword(event.target.value), visible: showPassword, onToggle: () => setShowPassword(visible => !visible), placeholder: 'Repita a senha', autoComplete: 'new-password' }))
           ),
           React.createElement('label', { className: 'auth71-remember' }, React.createElement('input', { type: 'checkbox', checked: rememberEmail, onChange: event => setRememberEmail(event.target.checked) }), React.createElement('span', null, 'Lembrar meu e-mail neste aparelho')),
-          React.createElement('button', { type: 'submit', disabled: loading, className: 'auth71-submit' }, loading ? 'Criando conta...' : 'Criar conta')
+          React.createElement('button', { type: 'submit', disabled: loading, className: 'auth71-submit' }, loading ? 'Enviando cadastro...' : incompleteUser ? 'Enviar para aprovação' : 'Criar conta')
         )
     )
   );

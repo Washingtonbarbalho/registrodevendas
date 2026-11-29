@@ -1,5 +1,5 @@
 // Valores monetários em centavos; percentuais em centésimos de ponto percentual.
-import { buildSalePaymentEvents, isTermSale, toCents } from '../financial-core-v70.js?v=112';
+import { buildSalePaymentEvents, isTermSale, toCents } from '../financial-core-v70.js?v=113';
 
 const list = value => Array.isArray(value) ? value : [];
 const sum = (rows, get) => rows.reduce((n, row) => n + get(row), 0);

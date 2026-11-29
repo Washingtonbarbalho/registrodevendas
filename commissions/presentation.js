@@ -1,6 +1,6 @@
-import { formatCurrency, formatDate, maskMoney, maskPhone } from '../utils.js?v=112';
-import { toCents } from '../financial-core-v70.js?v=112';
-import { agreementMode, commissionMethods, saleCode, units } from './core.js?v=112';
+import { formatCurrency, formatDate, maskMoney, maskPhone } from '../utils.js?v=113';
+import { toCents } from '../financial-core-v70.js?v=113';
+import { agreementMode, commissionMethods, saleCode, units } from './core.js?v=113';
 
 export const brl = cents => formatCurrency(cents / 100);
 export const decimal = cents => (cents / 100).toFixed(2).replace('.', ',');

@@ -1,14 +1,14 @@
 // Gerado por scripts/consolidate-legacy-runtime-v75.mjs — nova venda consolidada.
 import React, { useState, useEffect } from 'https://esm.sh/react@18.2.0';
 import { ChevronLeft, User, UserPlus, X, Search, CheckCircle, ShoppingBag, Tag, PlusCircle, Trash2, CreditCard, Calendar, QrCode, Banknote, Copy, BadgePercent, RefreshCw, ThumbsUp, ShieldAlert } from 'https://esm.sh/lucide-react@0.292.0';
-import { db, APP_ID } from './firebase-config.js?v=112';
-import { collection, addDoc, serverTimestamp } from './firestore-runtime-v94.js?v=112';
-import { formatCurrency, parseMoney, maskPhone, getBrazilDateString, addDays, generatePixPayload, analyzeCustomerCredit } from './utils.js?v=112';
-import { MoneyInput } from './components.js?v=112';
-import { getCardRate, getCarnetRate, normalizePaymentSettings, evaluateTermEntryRules } from './payment-settings.js?v=112';
-import { splitMoney } from './financial-core-v70.js?v=112';
-import { SaleCommissionField } from './commissions/forms.js?v=112';
-import { saleDraft } from './commissions/core.js?v=112';
+import { db, APP_ID } from './firebase-config.js?v=113';
+import { collection, addDoc, serverTimestamp } from './firestore-runtime-v94.js?v=113';
+import { formatCurrency, parseMoney, maskPhone, getBrazilDateString, addDays, generatePixPayload, analyzeCustomerCredit, filterCustomers } from './utils.js?v=113';
+import { MoneyInput } from './components.js?v=113';
+import { getCardRate, getCarnetRate, normalizePaymentSettings, evaluateTermEntryRules } from './payment-settings.js?v=113';
+import { splitMoney } from './financial-core-v70.js?v=113';
+import { SaleCommissionField } from './commissions/forms.js?v=113';
+import { saleDraft } from './commissions/core.js?v=113';
 import QRCode from 'https://esm.sh/qrcode@1.5.4';
 
 const INSTALLMENT_OPTIONS = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -136,7 +136,7 @@ export const NewSaleScreen = ({ mode: initialMode, onClose, customers, products,
         setFeePercent(percent.toFixed(2).replace('.', ','));
     }, [directMethod, cardMode, cardBrand, cardInstallments, saleType, paymentSettings]);
 
-    const filteredCustomers = customers.filter(c => c.name.toLowerCase().includes(customerSearch.toLowerCase()));
+    const filteredCustomers = filterCustomers(customers, customerSearch);
     const filteredProducts = products
         .filter(p => String(p.name || '').toLowerCase().includes(productSearch.toLowerCase()) || String(p.code || '').includes(productSearch))
         .sort((a, b) => {
@@ -621,7 +621,7 @@ export const NewSaleScreen = ({ mode: initialMode, onClose, customers, products,
         React.createElement('div', { className: "flex-1 overflow-y-auto p-4 pb-32" },
             React.createElement('div', { className: "max-w-2xl mx-auto space-y-6" },
 
-                React.createElement('div', { className: "sale-section bg-white p-5 border" },
+                React.createElement('div', { className: "sale-section sale-customer-section bg-white p-5 border" },
                     React.createElement('div', { className: "flex justify-between items-center mb-4" },
                         React.createElement('h3', { className: "font-bold text-slate-800 flex items-center gap-2" }, React.createElement(User, { className: "text-slate-400" }), mode === 'prazo' ? "1. Cliente" : "1. Cliente (Opcional)"),
                         !isAddingCustomer && React.createElement('button', { onClick: () => setIsAddingCustomer(true), className: "text-xs font-bold text-blue-500 hover:text-blue-700 flex items-center gap-1 bg-blue-50 px-2 py-1 rounded" }, React.createElement(UserPlus, { size: 14 }), "Novo Cadastro")
@@ -644,7 +644,7 @@ export const NewSaleScreen = ({ mode: initialMode, onClose, customers, products,
                             React.createElement(Search, { className: "absolute left-3 top-3.5 text-slate-400", size: 16 }),
                             React.createElement('input', {
                                 className: `w-full p-3 pl-9 border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 ${mode === 'prazo' ? 'focus:ring-yellow-500 border-slate-200' : 'focus:ring-emerald-500 border-slate-200'} ${customerId ? 'border-green-300 bg-green-50' : ''}`,
-                                placeholder: mode === 'prazo' ? "Busque pelo nome do cliente..." : "Cliente opcional — deixe em branco para venda avulsa",
+                                placeholder: mode === 'prazo' ? "Buscar por nome, CPF ou CNPJ..." : "Nome, CPF ou CNPJ (opcional)",
                                 value: customerSearch,
                                 onChange: e => { setCustomerSearch(e.target.value); setCustomerId(''); setShowCustomerList(true); },
                                 onFocus: () => setShowCustomerList(true),
@@ -663,13 +663,13 @@ export const NewSaleScreen = ({ mode: initialMode, onClose, customers, products,
                                 )
                             ) : React.createElement('div', { className: "p-4 text-slate-500 text-sm text-center flex flex-col items-center gap-2" }, 
                                 "Cliente não encontrado.",
-                                React.createElement('button', { onClick: () => { setShowCustomerList(false); setIsAddingCustomer(true); setNewCustName(customerSearch); }, className: "text-blue-500 font-bold px-3 py-1 bg-blue-50 rounded" }, "Cadastrar agora")
+                                React.createElement('button', { onClick: () => { setShowCustomerList(false); setIsAddingCustomer(true); setNewCustName(/^[\d.\s/-]+$/.test(customerSearch) ? '' : customerSearch); }, className: "text-blue-500 font-bold px-3 py-1 bg-blue-50 rounded" }, "Cadastrar agora")
                             )
                         )
                     )
                 ),
 
-                React.createElement('div', { className: "sale-section bg-white p-5 border" },
+                React.createElement('div', { className: "sale-section sale-products-section bg-white p-5 border" },
                     React.createElement('h3', { className: "font-bold text-slate-800 flex items-center gap-2 mb-4" }, React.createElement(ShoppingBag, { className: "text-slate-400" }), "2. Produtos"),
                     React.createElement('div', { className: "space-y-4" },
                         React.createElement('div', { className: "relative" },
@@ -742,7 +742,7 @@ export const NewSaleScreen = ({ mode: initialMode, onClose, customers, products,
                     )
                 ),
 
-                React.createElement('div', { className: "sale-section bg-white p-5 border" },
+                React.createElement('div', { className: "sale-section sale-payment-section bg-white p-5 border" },
                     React.createElement(React.Fragment, null,
                         React.createElement('div', { className: "flex justify-between items-center mb-4" },
                             React.createElement('h3', { className: "font-bold text-slate-800 flex items-center gap-2" }, React.createElement(CreditCard, { className: "text-slate-400" }), "3. Pagamento"),

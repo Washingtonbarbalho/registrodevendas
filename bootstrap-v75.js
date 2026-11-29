@@ -1,6 +1,6 @@
-import { installUiInteractions } from './ui-interactions-v81.js?v=112';
+import { installUiInteractions } from './ui-interactions-v81.js?v=113';
 
-const VERSION = '112';
+const VERSION = '113';
 
 const withStage = async (label, task) => {
   try {

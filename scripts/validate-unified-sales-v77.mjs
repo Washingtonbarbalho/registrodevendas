@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { filterCustomers } from '../utils.js';
 import { saleDraft } from '../commissions/core.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -21,7 +22,7 @@ const createSaleScreen = Function('dependencies', `
   const {
     React, useState, useEffect, db, APP_ID, collection, addDoc, serverTimestamp,
     formatCurrency, parseMoney, maskPhone, getBrazilDateString, addDays,
-    generatePixPayload, analyzeCustomerCredit, MoneyInput, getCardRate,
+    generatePixPayload, analyzeCustomerCredit, filterCustomers, MoneyInput, getCardRate,
     getCarnetRate, normalizePaymentSettings, evaluateTermEntryRules, splitMoney,
     QRCode, SaleCommissionField, saleDraft, window, alert, setTimeout, ${iconNames.join(', ')}
   } = dependencies;
@@ -82,7 +83,11 @@ const createHarness = ({ promotional = false, cardRate = 0, carnetRate = 0, paym
   };
 
   const icons = Object.fromEntries(iconNames.map(name => [name, name]));
-  const customers = [{ id: 'customer-1', name: 'CLIENTE TESTE', phone: '85999999999', income: 2500 }];
+  const customers = [
+    { id: 'customer-1', name: 'CLIENTE TESTE', document: '012.345.678-90', phone: '85999999999', income: 2500 },
+    { id: 'customer-2', name: 'LOJA TESTE', document: '12345678000190' },
+    { id: 'customer-3', name: 'SEM DOCUMENTO' }
+  ];
   const products = [{
     id: 'product-1', name: 'Perfume de teste', code: '123',
     quantity: 4, costPrice: 40, salePrice: promotional ? 120 : 100,
@@ -110,6 +115,7 @@ const createHarness = ({ promotional = false, cardRate = 0, carnetRate = 0, paym
       return Number(normalized) || 0;
     },
     maskPhone: value => value,
+    filterCustomers,
     getBrazilDateString: () => '2026-08-24',
     addDays: () => '2026-09-24',
     generatePixPayload: () => 'pix-seguro',
@@ -198,6 +204,17 @@ const createHarness = ({ promotional = false, cardRate = 0, carnetRate = 0, paym
 };
 
 const initial = createHarness();
+const customerInput = sale => sale.find(node => node.type === 'input' && node.props.placeholder?.includes('CPF'), 'Busca de cliente');
+for (const [query, ids] of [
+  ['01234567890', ['customer-1']], ['012.345.678-90', ['customer-1']],
+  ['01234', ['customer-1']], ['12.345.678/0001-90', ['customer-2']],
+  [' cliente ', ['customer-1']], ['sem doc', ['customer-3']],
+  ['cliente 012', []], ['.-', []], ['', ['customer-1', 'customer-2', 'customer-3']]
+]) {
+  customerInput(initial).props.onChange({ target: { value: query } });
+  initial.render();
+  assert.deepEqual(initial.nodes().map(node => node.props.key).filter(key => key?.startsWith?.('customer-')), ids);
+}
 const methodOptions = initial.findPaymentSelect().props.children;
 assert.deepEqual(methodOptions.map(nodeText), ['PIX', 'Dinheiro', 'Débito', 'Crédito', 'Crediário'],
   'A nova venda deve oferecer as cinco formas de pagamento no mesmo formulário.');
@@ -314,8 +331,7 @@ await termSale.findButton('Finalizar Venda').props.onClick();
 assert.deepEqual(termSale.notices, ['Selecione um cliente cadastrado.']);
 assert.equal(termSale.saved.length, 0, 'Crediário sem cliente não pode ser gravado.');
 
-termSale.find(node => node.type === 'input' && node.props.placeholder === 'Busque pelo nome do cliente...',
-  'Busca de cliente cadastrado').props.onChange({ target: { value: 'CLIENTE' } });
+customerInput(termSale).props.onChange({ target: { value: '01234567890' } });
 termSale.render();
 termSale.find(node => node.props?.key === 'customer-1' && typeof node.props.onClick === 'function',
   'Cliente cadastrado').props.onClick();

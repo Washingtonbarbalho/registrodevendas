@@ -4,15 +4,15 @@ import {
   ArrowDown, ArrowUp, Banknote, CreditCard, Edit3, Eye,
   Package, Plus, Receipt, Search, Trash2, Wallet, X
 } from 'https://esm.sh/lucide-react@0.292.0';
-import { db, APP_ID } from './firebase-config.js?v=112';
-import { doc, onSnapshot, runTransaction, serverTimestamp, setDoc } from './firestore-runtime-v94.js?v=112';
-import { DateRangePicker, MoneyInput } from './components.js?v=112';
+import { db, APP_ID } from './firebase-config.js?v=113';
+import { doc, onSnapshot, runTransaction, serverTimestamp, setDoc } from './firestore-runtime-v94.js?v=113';
+import { DateRangePicker, MoneyInput } from './components.js?v=113';
 import { formatCurrency, formatDate, getBrazilDateString, getCurrentMonthEnd, getCurrentMonthStart, parseMoney } from './utils.js';
 import { buildPaymentInstallments, clampInstallments, normalizePaymentInstallments } from './purchase-payment-v68.js';
 import { buildFinancialLedger, getInstallmentFaceAmount, getPurchaseGroups, money, sumMoney, summarizeFinancialLedger, toCents } from './financial-core-v70.js';
-import { buildFinancialAccountDetails, buildPurchaseTransactionDetails, filterFinancialAccounts, summarizeFinancialAccounts } from './financial-account-details-v80.js?v=112';
-import { showAppConfirm } from './ui-interactions-v81.js?v=112';
-import { commissionCashEntries, isCommissionCashEntry } from './commissions/core.js?v=112';
+import { buildFinancialAccountDetails, buildPurchaseTransactionDetails, filterFinancialAccounts, summarizeFinancialAccounts } from './financial-account-details-v80.js?v=113';
+import { showAppConfirm } from './ui-interactions-v81.js?v=113';
+import { commissionCashEntries, isCommissionCashEntry } from './commissions/core.js?v=113';
 
 const h = React.createElement;
 const EMPTY_DATA = { entries: [], accounts: [] };

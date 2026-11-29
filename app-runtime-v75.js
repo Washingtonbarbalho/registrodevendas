@@ -1,47 +1,47 @@
-// Aplicação consolidada v112 — código-fonte principal do sistema.
+// Aplicação consolidada v113 — código-fonte principal do sistema.
 import React, { useState, useEffect, useMemo } from 'https://esm.sh/react@18.2.0';
 import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
-import { Users, User, LogOut, Lock, LayoutDashboard, Receipt, WalletCards, Package, Contact, Store, ShieldCheck, BadgePercent, Banknote, MoreHorizontal, Plus } from 'https://esm.sh/lucide-react@0.292.0';
+import { Users, User, LogOut, Lock, LayoutDashboard, Receipt, WalletCards, Package, Contact, Store, BadgePercent, Banknote, MoreHorizontal, Plus } from 'https://esm.sh/lucide-react@0.292.0';
 
 // Firebase
-import { app, db, auth, APP_ID } from './firebase-config.js?v=112';
-import { collection, onSnapshot, query, doc, getDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, runTransaction, writeBatch } from './firestore-runtime-v94.js?v=112';
+import { app, db, auth, APP_ID } from './firebase-config.js?v=113';
+import { collection, onSnapshot, query, doc, getDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, runTransaction, writeBatch } from './firestore-runtime-v94.js?v=113';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 
 // Utils
-import { getCurrentMonthStart, getCurrentMonthEnd, getBrazilDateString, addDays, formatCurrency, formatDate } from './utils.js?v=112';
-import { aggregateSaleItems, buildSaleInventoryPlan } from './inventory-reliability-v69.js?v=112';
-import { applyInstallmentPayment, applySelectedInstallmentsPayment, buildFinancialLedger, calculatePurchaseReturnFinancialSplit, fromCents, getHistoryCashAmount, getInstallmentFaceAmount, getRealizedSalesProfit, getSalesAccrualSummary, isTermSale, money, normalizeSaleMoney, reverseInstallmentPayment, sumMoney, summarizeFinancialLedger, toCents } from './financial-core-v70.js?v=112';
+import { getCurrentMonthStart, getCurrentMonthEnd, getBrazilDateString, addDays, formatCurrency, formatDate, filterCustomers } from './utils.js?v=113';
+import { aggregateSaleItems, buildSaleInventoryPlan } from './inventory-reliability-v69.js?v=113';
+import { applyInstallmentPayment, applySelectedInstallmentsPayment, buildFinancialLedger, calculatePurchaseReturnFinancialSplit, fromCents, getHistoryCashAmount, getInstallmentFaceAmount, getRealizedSalesProfit, getSalesAccrualSummary, isTermSale, money, normalizeSaleMoney, reverseInstallmentPayment, sumMoney, summarizeFinancialLedger, toCents } from './financial-core-v70.js?v=113';
 
 // Modais
 import { 
     UserProfileModal, CustomerFormModal, ProductDetailsModal, EditInstallmentModal, 
     SaleDetailsModal, InstallmentListModal, PaymentConfirmationModal,
     ConfirmModal, WhatsAppChooserModal, ProductModal
-} from './modals-runtime-v75.js?v=112';
-import { StockMovementModal } from './stock-movement-modal-v68.js?v=112';
+} from './modals-runtime-v75.js?v=113';
+import { StockMovementModal } from './stock-movement-modal-v68.js?v=113';
 
 // Telas Secundárias
-import { AdminUsersPanel } from './auth-admin.js?v=112';
-import { AuthScreen } from './auth-screen-v71.js?v=112';
-import { NewSaleScreen } from './nova-venda-runtime-v75.js?v=112';
+import { AdminAccessButton, AdminUsersPanel } from './auth-admin.js?v=113';
+import { AuthScreen } from './auth-screen-v71.js?v=113';
+import { NewSaleScreen } from './nova-venda-runtime-v75.js?v=113';
 
 // Abas do Dashboard
-import { AbaVisaoGeral } from './aba-visao-geral-fixed.js?v=112';
-import { AbaVendas } from './aba-vendas-v71.js?v=112';
-import { AbaProdutos } from './aba-produtos-v67.js?v=112';
-import { AbaClientes } from './aba-clientes-runtime-v75.js?v=112';
-import { AbaTaxas } from './aba-taxas.js?v=112';
-import { AbaFinanceiro } from './aba-financeiro-v68.js?v=112';
-import { BatchStockModal } from './batch-stock-modal-v68.js?v=112';
-import { AbaRelatorios } from './aba-relatorios-v73.js?v=112';
-import { AbaComercial } from './aba-comercial-v74.js?v=112';
-import { normalizePaymentSettings } from './payment-settings.js?v=112';
-import { shareInstallmentBookletPdf, shareSalePdf } from './sale-pdf-v65.js?v=112';
-import { readSharedAnalysisPeriod, resolveAnalysisPeriod, writeSharedAnalysisPeriod } from './analysis-period-v79.js?v=112';
-import { cancelCommission, readBook, recordTransition } from './commissions/core.js?v=112';
-import { archiveBeforeDelete, bookFrom, createSaleCommission, postCommission, stampFor } from './commissions/store.js?v=112';
-import { CommissionTab } from './commissions/tab.js?v=112';
+import { AbaVisaoGeral } from './aba-visao-geral-fixed.js?v=113';
+import { AbaVendas } from './aba-vendas-v71.js?v=113';
+import { AbaProdutos } from './aba-produtos-v67.js?v=113';
+import { AbaClientes } from './aba-clientes-runtime-v75.js?v=113';
+import { AbaTaxas } from './aba-taxas.js?v=113';
+import { AbaFinanceiro } from './aba-financeiro-v68.js?v=113';
+import { BatchStockModal } from './batch-stock-modal-v68.js?v=113';
+import { AbaRelatorios } from './aba-relatorios-v73.js?v=113';
+import { AbaComercial } from './aba-comercial-v74.js?v=113';
+import { normalizePaymentSettings } from './payment-settings.js?v=113';
+import { shareInstallmentBookletPdf, shareSalePdf } from './sale-pdf-v65.js?v=113';
+import { readSharedAnalysisPeriod, resolveAnalysisPeriod, writeSharedAnalysisPeriod } from './analysis-period-v79.js?v=113';
+import { cancelCommission, readBook, recordTransition } from './commissions/core.js?v=113';
+import { archiveBeforeDelete, bookFrom, createSaleCommission, postCommission, stampFor } from './commissions/store.js?v=113';
+import { CommissionTab } from './commissions/tab.js?v=113';
 
 // Exceção temporária desativada: somente vendas canceladas podem ser excluídas.
 // O filtro de registros excluídos deve continuar ativo ao desativar esta opção.
@@ -182,9 +182,7 @@ const Dashboard = ({ user, userProfile, onLogout }) => {
     }, [products, productSearch]);
 
     const sortedCustomers = useMemo(() => {
-        const list = [...customers].sort((a, b) => a.name.localeCompare(b.name));
-        if (!customerSearch) return list;
-        return list.filter(c => c.name.toLowerCase().includes(customerSearch.toLowerCase()) || (c.document && c.document.includes(customerSearch)));
+        return [...filterCustomers(customers, customerSearch)].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     }, [customers, customerSearch]);
 
     const dashboardTotals = useMemo(() => {
@@ -1062,7 +1060,7 @@ const Dashboard = ({ user, userProfile, onLogout }) => {
         });
     };
 
-    if (showAdminPanel) return React.createElement(AdminUsersPanel, { onClose: () => setShowAdminPanel(false) });
+    if (showAdminPanel && userProfile?.role === 'admin') return React.createElement(AdminUsersPanel, { onClose: () => setShowAdminPanel(false) });
 
     if (newSaleMode) {
         return React.createElement(NewSaleScreen, { 
@@ -1138,11 +1136,7 @@ const Dashboard = ({ user, userProfile, onLogout }) => {
                     )
                 ),
                 React.createElement('div', { className: "flex items-center gap-2" },
-                    userProfile?.role === 'admin' && React.createElement('button', {
-                        onClick: () => setShowAdminPanel(true),
-                        className: "app-icon-button",
-                        title: "Gerenciar usuários"
-                    }, React.createElement(ShieldCheck, { size: 18 })),
+                    userProfile?.role === 'admin' && React.createElement(AdminAccessButton, { onClick: () => setShowAdminPanel(true) }),
                     React.createElement('button', {
                         onClick: () => setProfileModalOpen(true),
                         className: "app-icon-button",
@@ -1353,71 +1347,61 @@ function App() {
     const [loadingAuth, setLoadingAuth] = useState(true);
     const [accessDenied, setAccessDenied] = useState(null);
 
+    const [incompleteUser, setIncompleteUser] = useState(null);
+
     useEffect(() => {
         let unsubscribeProfile = () => {};
-        let missingProfileTimer = null;
-
-        const stopProfileWatch = () => {
+        const unsubscribeAuth = onAuthStateChanged(auth, currentUser => {
             unsubscribeProfile();
             unsubscribeProfile = () => {};
-            if (missingProfileTimer) clearTimeout(missingProfileTimer);
-            missingProfileTimer = null;
-        };
-
-        const unsubscribeAuth = onAuthStateChanged(auth, currentUser => {
-            stopProfileWatch();
+            setUser(null);
+            setUserProfile(null);
+            setIncompleteUser(null);
             if (!currentUser) {
-                setUser(null);
-                setUserProfile(null);
                 setLoadingAuth(false);
                 return;
             }
 
-            setLoadingAuth(true);
+            const denyAccess = reason => {
+                setUser(null);
+                setUserProfile(null);
+                setIncompleteUser(null);
+                setAccessDenied(reason);
+                setLoadingAuth(false);
+                return signOut(auth);
+            };
             const profileRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'profile', 'info');
-            unsubscribeProfile = onSnapshot(profileRef, async profileSnapshot => {
+            unsubscribeProfile = onSnapshot(profileRef, { includeMetadataChanges: true }, profileSnapshot => {
+                if (auth.currentUser?.uid !== currentUser.uid) return;
+                if (profileSnapshot.metadata.hasPendingWrites || profileSnapshot.metadata.fromCache) return;
+                setLoadingAuth(false);
                 if (!profileSnapshot.exists()) {
                     setUser(null);
                     setUserProfile(null);
-                    if (!missingProfileTimer) {
-                        missingProfileTimer = setTimeout(async () => {
-                            setAccessDenied('deleted');
-                            setLoadingAuth(false);
-                            await signOut(auth);
-                        }, 5000);
-                    }
+                    setAccessDenied(null);
+                    setIncompleteUser(currentUser);
                     return;
                 }
 
-                if (missingProfileTimer) clearTimeout(missingProfileTimer);
-                missingProfileTimer = null;
                 const data = profileSnapshot.data();
-                const status = String(data.status || (data.approved ? 'active' : 'pending'));
+                const status = data.status || (data.approved ? 'active' : 'pending');
                 if (data.approved === true && status !== 'blocked' && status !== 'deleted') {
                     setAccessDenied(null);
+                    setIncompleteUser(null);
                     setUserProfile(data);
                     setUser(currentUser);
-                    setLoadingAuth(false);
                     return;
                 }
-
-                setUser(null);
-                setUserProfile(null);
-                setAccessDenied(status === 'deleted' ? 'deleted' : status === 'blocked' ? 'blocked' : 'pending');
-                setLoadingAuth(false);
-                await signOut(auth);
-            }, async error => {
+                return denyAccess(status === 'deleted' || status === 'blocked' ? status : 'pending');
+            }, error => {
+                if (auth.currentUser?.uid !== currentUser.uid) return;
                 console.error('Não foi possível validar o acesso:', error);
-                setUser(null);
-                setUserProfile(null);
-                setAccessDenied('error');
-                setLoadingAuth(false);
-                await signOut(auth);
+                return denyAccess('error');
             });
         });
 
         return () => {
-            stopProfileWatch();
+            unsubscribeProfile();
             unsubscribeAuth();
         };
     }, []);
@@ -1437,7 +1421,7 @@ function App() {
         React.createElement('button', { onClick: () => setAccessDenied(null), className: "px-6 py-3 bg-red-600 text-white font-bold rounded-xl" }, "Voltar ao login")
     );
 
-    if (!user) return React.createElement(AuthScreen, {});
+    if (!user) return React.createElement(AuthScreen, { incompleteUser });
     return React.createElement(Dashboard, { user: user, userProfile: userProfile, onLogout: async () => { await signOut(auth); window.location.reload(); } });
 }
 

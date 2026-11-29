@@ -464,7 +464,7 @@ for (const marker of [
   'getRealizedSalesProfit(sales, dashStartDate, dashEndDate)',
   'historyItem ? getHistoryCashAmount(historyItem)',
   'buildSaleInventoryPlan(requestedItems, inventoryRecords)',
-  "setAccessDenied('deleted')",
+  "status === 'deleted' || status === 'blocked'",
   'TEMPORARY_SALE_DELETION_ENABLED'
 ]) assert.ok(source.includes(marker), `Proteção ou integração ausente na aplicação final: ${marker}`);
 for (const marker of [

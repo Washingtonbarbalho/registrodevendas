@@ -38,6 +38,16 @@ export const maskCpfCnpj = (v) => {
     return v;
 };
 
+export const filterCustomers = (customers, search) => {
+    const term = search.trim().toLowerCase();
+    if (!term) return customers;
+    const digits = /^[\d.\s/-]+$/.test(term) ? term.replace(/\D/g, '') : '';
+    return customers.filter(customer =>
+        String(customer.name || '').toLowerCase().includes(term) ||
+        (digits && String(customer.document ?? '').replace(/\D/g, '').includes(digits))
+    );
+};
+
 export const maskCep = (v) => {
     v = v.replace(/\D/g, "");
     v = v.replace(/^(\d{5})(\d)/, "$1-$2");

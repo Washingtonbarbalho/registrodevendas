@@ -183,7 +183,7 @@ for (const marker of [
   "setNewSaleMode('unified')",
   'buildSaleInventoryPlan(requestedItems, inventoryRecords)',
   'getSalesAccrualSummary(sales, dashStartDate, dashEndDate)',
-  "setAccessDenied('deleted')"
+  "status === 'deleted' || status === 'blocked'"
 ]) assert.ok(source.includes(marker), `Integração v71 ausente: ${marker}`);
 
 for (const obsolete of [

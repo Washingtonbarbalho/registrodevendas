@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'https://esm.sh/react@18.2.0';
-import { Store, AlertTriangle, Mail, UserCheck, Lock, UserCog, Shield, X, Search, Edit2, Trash2 } from 'https://esm.sh/lucide-react@0.292.0';
-import { db, auth, APP_ID, ADMIN_EMAIL } from './firebase-config.js?v=112';
-import { collection, query, doc, getDoc, onSnapshot, serverTimestamp, writeBatch, deleteField } from './firestore-runtime-v94.js?v=112';
+import { Store, AlertTriangle, Mail, UserCheck, Lock, UserCog, Shield, ShieldCheck, X, Search, Edit2, Trash2 } from 'https://esm.sh/lucide-react@0.292.0';
+import { db, auth, APP_ID, ADMIN_EMAIL } from './firebase-config.js?v=113';
+import { collection, query, where, doc, getDoc, onSnapshot, serverTimestamp, writeBatch, runTransaction, deleteField } from './firestore-runtime-v94.js?v=113';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 import { maskPhone, applyPixMask } from './utils.js';
 import { Pagination } from './components.js';
-import { showAppConfirm } from './ui-interactions-v81.js?v=112';
+import { showAppConfirm } from './ui-interactions-v81.js?v=113';
 
 export const AuthScreen = () => {
     const [step, setStep] = useState('email'); 
@@ -122,18 +122,42 @@ export const AuthScreen = () => {
     );
 };
 
+const accessStatus = user => {
+    if (user.status === 'deleted' || user.status === 'blocked') return user.status;
+    return user.approved === true ? 'active' : 'pending';
+};
+
+export const AdminAccessButton = ({ onClick }) => {
+    const [pendingCount, setPendingCount] = useState(0);
+    useEffect(() => {
+        const directory = collection(db, 'artifacts', APP_ID, 'public', 'data', 'all_users');
+        return onSnapshot(query(directory, where('approved', '==', false)), snapshot => {
+            setPendingCount(snapshot.docs.filter(entry => accessStatus(entry.data()) === 'pending').length);
+        }, error => console.error('Não foi possível consultar as solicitações de acesso:', error));
+    }, []);
+    const label = pendingCount ? `Gerenciar usuários · ${pendingCount} ${pendingCount === 1 ? 'cadastro pendente' : 'cadastros pendentes'}` : 'Gerenciar usuários';
+    return React.createElement('button', { type: 'button', onClick, className: 'app-icon-button relative', title: label, 'aria-label': label },
+        React.createElement(ShieldCheck, { size: 18 }),
+        pendingCount > 0 && React.createElement('span', { className: 'admin-request-count', 'aria-hidden': true }, pendingCount)
+    );
+};
+
 export const AdminUsersPanel = ({ onClose }) => {
     const [users, setUsers] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [editingUser, setEditingUser] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
+    const [listError, setListError] = useState('');
+    const [decisionError, setDecisionError] = useState('');
+    const [savingUser, setSavingUser] = useState(null);
     const ITEMS_PER_PAGE = 10;
 
     useEffect(() => {
         const q = query(collection(db, 'artifacts', APP_ID, 'public', 'data', 'all_users'));
         let cleaningLegacyFields = false;
         const unsub = onSnapshot(q, (snap) => {
-            setUsers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+            setListError('');
+            setUsers(snap.docs.map(d => ({ ...d.data(), id: d.id })));
             const legacyProfiles = snap.docs.filter(snapshot => {
                 const data = snapshot.data();
                 return ['pixType', 'pixKey', 'pixBank', 'pixName', 'paymentSettings', 'financialData'].some(field => Object.prototype.hasOwnProperty.call(data, field));
@@ -157,13 +181,18 @@ export const AdminUsersPanel = ({ onClose }) => {
                     }
                 })();
             }
+        }, error => {
+            console.error('Não foi possível carregar o diretório de usuários:', error);
+            setListError('Não foi possível carregar os usuários. Feche o painel e tente novamente.');
         });
         return () => unsub();
     }, []);
 
     useEffect(() => setCurrentPage(1), [searchTerm]);
 
-    const filteredUsers = users.filter(u => u.name?.toLowerCase().includes(searchTerm.toLowerCase()) || u.email?.toLowerCase().includes(searchTerm.toLowerCase()));
+    const term = searchTerm.trim().toLowerCase();
+    const filteredUsers = users.filter(u => !term || u.name?.toLowerCase().includes(term) || u.email?.toLowerCase().includes(term))
+        .sort((a, b) => Number(accessStatus(b) === 'pending') - Number(accessStatus(a) === 'pending'));
     const paginatedUsers = filteredUsers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
     const handleOpenEdit = async (directoryUser) => {
@@ -185,13 +214,29 @@ export const AdminUsersPanel = ({ onClose }) => {
         }
     };
 
-    const handleToggleStatus = async (user) => {
-        const newStatus = !user.approved;
-        const statusData = { approved: newStatus, status: newStatus ? 'active' : 'blocked', updatedAt: serverTimestamp() };
-        const batch = writeBatch(db);
-        batch.update(doc(db, 'artifacts', APP_ID, 'public', 'data', 'all_users', user.id), statusData);
-        batch.set(doc(db, 'artifacts', APP_ID, 'users', user.id, 'profile', 'info'), statusData, { merge: true });
-        await batch.commit();
+    const handleAccessDecision = async (user, nextStatus) => {
+        setSavingUser(user.id);
+        setDecisionError('');
+        const directoryRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'all_users', user.id);
+        const profileRef = doc(db, 'artifacts', APP_ID, 'users', user.id, 'profile', 'info');
+        try {
+            await runTransaction(db, async transaction => {
+                const directory = await transaction.get(directoryRef);
+                const profile = await transaction.get(profileRef);
+                if (!directory.exists() || !profile.exists() ||
+                    accessStatus(directory.data()) !== accessStatus(user) || accessStatus(profile.data()) !== accessStatus(user)) {
+                    throw new Error('O cadastro mudou. Confira o status atual antes de decidir.');
+                }
+                const change = { status: nextStatus, approved: nextStatus === 'active', updatedAt: serverTimestamp() };
+                transaction.update(directoryRef, change);
+                transaction.update(profileRef, change);
+            });
+        } catch (error) {
+            console.error('Não foi possível alterar o acesso:', error);
+            setDecisionError(error.code ? 'Não foi possível salvar a decisão. Tente novamente.' : error.message);
+        } finally {
+            setSavingUser(null);
+        }
     };
 
     const handleDeleteUser = async (userId) => {
@@ -233,16 +278,32 @@ export const AdminUsersPanel = ({ onClose }) => {
             React.createElement('div', { className: "relative max-w-lg mx-auto" }, React.createElement(Search, { className: "absolute left-3 top-3 text-slate-400", size: 18 }), React.createElement('input', { className: "w-full p-3 pl-10 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900 outline-none", placeholder: "Buscar por nome ou e-mail...", value: searchTerm, onChange: e => setSearchTerm(e.target.value) }))
         ),
         React.createElement('div', { className: "admin-content flex-1 overflow-y-auto p-4 md:p-6 bg-transparent" },
+            (listError || decisionError) && React.createElement('p', { role: 'alert', className: 'max-w-5xl mx-auto mb-3 text-red-700' }, listError || decisionError),
             React.createElement('div', { className: "admin-users-table max-w-5xl mx-auto list-shell" },
                 paginatedUsers.map(u => {
                     const isMe = u.id === auth.currentUser?.uid || u.email === ADMIN_EMAIL;
+                    const status = accessStatus(u);
+                    const pending = status === 'pending';
+                    const allowed = status === 'active';
+                    const disabled = savingUser !== null;
                     return React.createElement('div', { key: u.id, className: "admin-user-row flex flex-col md:flex-row justify-between items-start md:items-center gap-4" },
                         React.createElement('div', { className: "flex-1" },
-                            React.createElement('div', { className: "flex items-center gap-2" }, React.createElement('h3', { className: "font-bold text-slate-800" }, u.name), u.role === 'admin' && React.createElement('span', { className: "bg-yellow-100 text-yellow-800 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase" }, "Admin"), !u.approved && React.createElement('span', { className: "bg-red-100 text-red-800 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase" }, "Bloqueado")),
+                            React.createElement('div', { className: "flex items-center gap-2" }, React.createElement('h3', { className: "font-bold text-slate-800" }, u.name), u.role === 'admin' && React.createElement('span', { className: "bg-yellow-100 text-yellow-800 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase" }, "Admin"), !allowed && React.createElement('span', { className: `${pending ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'} text-[10px] px-2 py-0.5 rounded-full font-bold uppercase` }, pending ? "Pendente" : "Bloqueado")),
                             React.createElement('p', { className: "text-sm text-slate-500" }, u.email),
                             React.createElement('p', { className: "text-xs text-slate-400 mt-1" }, u.storeName || "Sem loja")
                         ),
-                        React.createElement('div', { className: "flex items-center gap-2" }, !isMe && React.createElement('button', { onClick: () => handleToggleStatus(u), className: `px-4 py-2 rounded-lg font-bold text-sm ${u.approved ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-green-50 text-green-600 hover:bg-green-100'}` }, u.approved ? "Bloquear" : "Permitir"), React.createElement('button', { onClick: () => handleOpenEdit(u), className: "p-2 text-slate-400 hover:text-blue-500" }, React.createElement(Edit2, { size: 18 })), !isMe && React.createElement('button', { onClick: () => handleDeleteUser(u.id), className: "p-2 text-slate-400 hover:text-red-500" }, React.createElement(Trash2, { size: 18 })))
+                        React.createElement('div', { className: "flex items-center gap-2" },
+                            !isMe && status !== 'deleted' && React.createElement('button', {
+                                type: 'button', disabled, onClick: () => handleAccessDecision(u, allowed ? 'blocked' : 'active'),
+                                className: `px-4 py-2 rounded-lg font-bold text-sm ${allowed ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-700'}`
+                            }, pending ? "Aprovar" : allowed ? "Bloquear" : "Permitir"),
+                            !isMe && pending && React.createElement('button', {
+                                type: 'button', disabled, onClick: () => handleAccessDecision(u, 'blocked'),
+                                className: 'px-4 py-2 rounded-lg font-bold text-sm bg-red-50 text-red-600'
+                            }, 'Recusar'),
+                            React.createElement('button', { onClick: () => handleOpenEdit(u), className: "p-2 text-slate-400 hover:text-blue-500", 'aria-label': 'Editar usuário' }, React.createElement(Edit2, { size: 18 })),
+                            !isMe && React.createElement('button', { onClick: () => handleDeleteUser(u.id), className: "p-2 text-slate-400 hover:text-red-500", 'aria-label': 'Revogar acesso' }, React.createElement(Trash2, { size: 18 }))
+                        )
                     );
                 }),
                 React.createElement(Pagination, { totalItems: filteredUsers.length, itemsPerPage: ITEMS_PER_PAGE, currentPage: currentPage, onPageChange: setCurrentPage })

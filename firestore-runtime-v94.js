@@ -19,7 +19,7 @@ import {
   beginDatabaseActivity,
   finishDatabaseActivityAfterPaint,
   trackDatabaseOperation
-} from './database-activity-v94.js?v=112';
+} from './database-activity-v94.js?v=113';
 
 export { collection, deleteField, doc, query, serverTimestamp, where };
 

@@ -1,4 +1,4 @@
-/* Estilos consolidados v112 — folha de estilo principal do sistema. */
+/* Estilos consolidados v113 — folha de estilo principal do sistema. */
 :root {
     --app-bg: #f6f7fb;
     --surface: #ffffff;
@@ -183,6 +183,19 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
     border: 1px solid var(--border);
     box-shadow: var(--shadow-sm);
     transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+.admin-request-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 19px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: #92400e;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 17px;
 }
 .app-icon-button:hover { color: #111827; border-color: #cbd5e1; background: #f8fafc; }
 .app-content { width: 100%; max-width: 1440px; margin: 0 auto; padding: 18px 14px 28px; }
@@ -1441,8 +1454,20 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
     margin-top: 0 !important;
 }
 
-.sale-screen > div[class*="overflow-y-auto"] > div[class*="max-w-2xl"] > .sale-section:first-child {
-    grid-column: 1 / -1;
+@media (min-width: 821px) {
+    .sale-screen > div[class*="overflow-y-auto"] > div[class*="max-w-2xl"] {
+        grid-template-areas:
+            "customer channel"
+            "products commission"
+            "products payment";
+        grid-template-rows: auto auto 1fr;
+    }
+
+    .sale-customer-section { grid-area: customer; }
+    .sale-products-section { grid-area: products; }
+    .sale-channel-field { grid-area: channel; }
+    .com-sale-field { grid-area: commission; }
+    .sale-payment-section { grid-area: payment; }
 }
 
 .sale-section {
@@ -2387,10 +2412,6 @@ body > div[id="root"] > div[class*="bg-slate-900"][class*="z-[100]"] {
         max-width: 1232px !important;
         grid-template-columns: minmax(0, 1.25fr) minmax(340px, .75fr);
         gap: 20px !important;
-    }
-
-    .sale-screen > div[class*="overflow-y-auto"] > div[class*="max-w-2xl"] > .sale-section:first-child {
-        grid-column: 1 / -1;
     }
 
     .sale-section {

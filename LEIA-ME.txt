@@ -1,4 +1,9 @@
-REGISTRO DE VENDAS — VERSÃO 112
+REGISTRO DE VENDAS — VERSÃO 113
+
+NOVA VENDA E SOLICITAÇÕES DE ACESSO
+- No computador, Pagamento fica logo abaixo de Vendedor e comissão. Em Clientes e em Nova venda, a busca aceita nome, CPF ou CNPJ com ou sem pontuação.
+- O escudo Gerenciar usuários mostra a quantidade de solicitações pendentes. No painel, elas aparecem primeiro, com as ações Aprovar e Recusar.
+- Se a criação da conta foi interrompida antes do envio dos dados, entre com o mesmo e-mail e senha e conclua o cadastro para enviá-lo à aprovação.
 
 VENDEDORES E COMISSÕES
 - Abra Vendedores e comissões (Mais → Vendedores e comissões no celular). Cadastre o vendedor, o WhatsApp com DDD e o percentual sugerido. Inativá-lo não apaga seu extrato. Valores, percentuais e telefone são formatados durante o preenchimento.
