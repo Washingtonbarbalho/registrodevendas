@@ -1,47 +1,47 @@
-// Aplicação consolidada v113 — código-fonte principal do sistema.
+// Aplicação consolidada v114 — código-fonte principal do sistema.
 import React, { useState, useEffect, useMemo } from 'https://esm.sh/react@18.2.0';
 import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
 import { Users, User, LogOut, Lock, LayoutDashboard, Receipt, WalletCards, Package, Contact, Store, BadgePercent, Banknote, MoreHorizontal, Plus } from 'https://esm.sh/lucide-react@0.292.0';
 
 // Firebase
-import { app, db, auth, APP_ID } from './firebase-config.js?v=113';
-import { collection, onSnapshot, query, doc, getDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, runTransaction, writeBatch } from './firestore-runtime-v94.js?v=113';
+import { app, db, auth, APP_ID } from './firebase-config.js?v=114';
+import { collection, onSnapshot, query, doc, getDoc, getDocFromServer, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, runTransaction, writeBatch } from './firestore-runtime-v94.js?v=114';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 
 // Utils
-import { getCurrentMonthStart, getCurrentMonthEnd, getBrazilDateString, addDays, formatCurrency, formatDate, filterCustomers } from './utils.js?v=113';
-import { aggregateSaleItems, buildSaleInventoryPlan } from './inventory-reliability-v69.js?v=113';
-import { applyInstallmentPayment, applySelectedInstallmentsPayment, buildFinancialLedger, calculatePurchaseReturnFinancialSplit, fromCents, getHistoryCashAmount, getInstallmentFaceAmount, getRealizedSalesProfit, getSalesAccrualSummary, isTermSale, money, normalizeSaleMoney, reverseInstallmentPayment, sumMoney, summarizeFinancialLedger, toCents } from './financial-core-v70.js?v=113';
+import { getCurrentMonthStart, getCurrentMonthEnd, getBrazilDateString, addDays, formatCurrency, formatDate, filterCustomers } from './utils.js?v=114';
+import { aggregateSaleItems, buildSaleInventoryPlan } from './inventory-reliability-v69.js?v=114';
+import { applyInstallmentPayment, applySelectedInstallmentsPayment, buildFinancialLedger, calculatePurchaseReturnFinancialSplit, fromCents, getHistoryCashAmount, getInstallmentFaceAmount, getRealizedSalesProfit, getSalesAccrualSummary, isTermSale, money, normalizeSaleMoney, reverseInstallmentPayment, sumMoney, summarizeFinancialLedger, toCents } from './financial-core-v70.js?v=114';
 
 // Modais
 import { 
     UserProfileModal, CustomerFormModal, ProductDetailsModal, EditInstallmentModal, 
     SaleDetailsModal, InstallmentListModal, PaymentConfirmationModal,
     ConfirmModal, WhatsAppChooserModal, ProductModal
-} from './modals-runtime-v75.js?v=113';
-import { StockMovementModal } from './stock-movement-modal-v68.js?v=113';
+} from './modals-runtime-v75.js?v=114';
+import { StockMovementModal } from './stock-movement-modal-v68.js?v=114';
 
 // Telas Secundárias
-import { AdminAccessButton, AdminUsersPanel } from './auth-admin.js?v=113';
-import { AuthScreen } from './auth-screen-v71.js?v=113';
-import { NewSaleScreen } from './nova-venda-runtime-v75.js?v=113';
+import { AdminAccessButton, AdminUsersPanel, accessStatus } from './auth-admin.js?v=114';
+import { AuthScreen } from './auth-screen-v71.js?v=114';
+import { NewSaleScreen } from './nova-venda-runtime-v75.js?v=114';
 
 // Abas do Dashboard
-import { AbaVisaoGeral } from './aba-visao-geral-fixed.js?v=113';
-import { AbaVendas } from './aba-vendas-v71.js?v=113';
-import { AbaProdutos } from './aba-produtos-v67.js?v=113';
-import { AbaClientes } from './aba-clientes-runtime-v75.js?v=113';
-import { AbaTaxas } from './aba-taxas.js?v=113';
-import { AbaFinanceiro } from './aba-financeiro-v68.js?v=113';
-import { BatchStockModal } from './batch-stock-modal-v68.js?v=113';
-import { AbaRelatorios } from './aba-relatorios-v73.js?v=113';
-import { AbaComercial } from './aba-comercial-v74.js?v=113';
-import { normalizePaymentSettings } from './payment-settings.js?v=113';
-import { shareInstallmentBookletPdf, shareSalePdf } from './sale-pdf-v65.js?v=113';
-import { readSharedAnalysisPeriod, resolveAnalysisPeriod, writeSharedAnalysisPeriod } from './analysis-period-v79.js?v=113';
-import { cancelCommission, readBook, recordTransition } from './commissions/core.js?v=113';
-import { archiveBeforeDelete, bookFrom, createSaleCommission, postCommission, stampFor } from './commissions/store.js?v=113';
-import { CommissionTab } from './commissions/tab.js?v=113';
+import { AbaVisaoGeral } from './aba-visao-geral-fixed.js?v=114';
+import { AbaVendas } from './aba-vendas-v71.js?v=114';
+import { AbaProdutos } from './aba-produtos-v67.js?v=114';
+import { AbaClientes } from './aba-clientes-runtime-v75.js?v=114';
+import { AbaTaxas } from './aba-taxas.js?v=114';
+import { AbaFinanceiro } from './aba-financeiro-v68.js?v=114';
+import { BatchStockModal } from './batch-stock-modal-v68.js?v=114';
+import { AbaRelatorios } from './aba-relatorios-v73.js?v=114';
+import { AbaComercial } from './aba-comercial-v74.js?v=114';
+import { normalizePaymentSettings } from './payment-settings.js?v=114';
+import { shareInstallmentBookletPdf, shareSalePdf } from './sale-pdf-v65.js?v=114';
+import { readSharedAnalysisPeriod, resolveAnalysisPeriod, writeSharedAnalysisPeriod } from './analysis-period-v79.js?v=114';
+import { cancelCommission, readBook, recordTransition } from './commissions/core.js?v=114';
+import { archiveBeforeDelete, bookFrom, createSaleCommission, postCommission, stampFor } from './commissions/store.js?v=114';
+import { CommissionTab } from './commissions/tab.js?v=114';
 
 // Exceção temporária desativada: somente vendas canceladas podem ser excluídas.
 // O filtro de registros excluídos deve continuar ativo ao desativar esta opção.
@@ -1175,6 +1175,7 @@ const Dashboard = ({ user, userProfile, onLogout }) => {
                         productSearch, setProductSearch, paginatedProducts, sortedProducts, productsPage, setProductsPage, setProductDetailsData, setProductModalData, onBatchMovement: () => setBatchStockOpen(true), ITEMS_PER_PAGE
                     })
                     : view === 'customers' ? React.createElement(AbaClientes, {
+                        customers, customerActionOpen: customerModalData.open || (deleteModal.open && deleteModal.type === 'customer'),
                         customerSearch, setCustomerSearch, setCustomerModalData, paginatedCustomers, sales, requestDelete, sortedCustomers, customersPage, setCustomersPage, ITEMS_PER_PAGE
                     })
                     : view === 'commissions' ? React.createElement(CommissionTab, {
@@ -1362,42 +1363,93 @@ function App() {
                 return;
             }
 
+            setLoadingAuth(true);
+            let watching = true;
+            let wasApproved = false;
+            let revision = 0;
+            let refreshing = false;
+            const page = typeof window === 'undefined' ? null : window;
+            const pageDocument = page?.document;
+            const isCurrent = () => watching && auth.currentUser?.uid === currentUser.uid;
+            const profileRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'profile', 'info');
+
             const denyAccess = reason => {
+                if (!isCurrent()) return;
+                watching = false;
                 setUser(null);
                 setUserProfile(null);
                 setIncompleteUser(null);
                 setAccessDenied(reason);
                 setLoadingAuth(false);
-                return signOut(auth);
+                return signOut(auth).catch(error => console.error('Não foi possível encerrar a autenticação:', error));
             };
-            const profileRef = doc(db, 'artifacts', APP_ID, 'users', currentUser.uid, 'profile', 'info');
-            unsubscribeProfile = onSnapshot(profileRef, { includeMetadataChanges: true }, profileSnapshot => {
-                if (auth.currentUser?.uid !== currentUser.uid) return;
-                if (profileSnapshot.metadata.hasPendingWrites || profileSnapshot.metadata.fromCache) return;
-                setLoadingAuth(false);
-                if (!profileSnapshot.exists()) {
+            const suspendAccess = () => {
+                if (!isCurrent()) return;
+                revision++;
+                if (wasApproved || page?.navigator.onLine === false) {
                     setUser(null);
                     setUserProfile(null);
+                    setLoadingAuth('offline');
+                }
+            };
+            const applyProfile = snapshot => {
+                if (!isCurrent() || snapshot.metadata.hasPendingWrites) return;
+                if (snapshot.metadata.fromCache) return suspendAccess();
+                revision++;
+                if (!snapshot.exists()) {
+                    if (wasApproved) return denyAccess('deleted');
                     setAccessDenied(null);
                     setIncompleteUser(currentUser);
+                    setLoadingAuth(false);
                     return;
                 }
+                const data = snapshot.data();
+                const status = accessStatus(data);
+                if (status !== 'active') return denyAccess(status);
+                wasApproved = true;
+                setAccessDenied(null);
+                setIncompleteUser(null);
+                setUserProfile(data);
+                setUser(currentUser);
+                setLoadingAuth(false);
+            };
+            const refreshProfile = async () => {
+                if (!isCurrent() || !wasApproved || refreshing || pageDocument?.visibilityState === 'hidden') return;
+                const startedAt = revision;
+                refreshing = true;
+                try {
+                    const snapshot = await getDocFromServer(profileRef);
+                    if (startedAt === revision) applyProfile(snapshot);
+                } catch (error) {
+                    if (!isCurrent() || startedAt !== revision) return;
+                    if (error.code === 'permission-denied' || error.code === 'unauthenticated') denyAccess('error');
+                    else suspendAccess();
+                } finally {
+                    refreshing = false;
+                }
+            };
+            const onPageShow = event => {
+                if (event.persisted) suspendAccess();
+                void refreshProfile();
+            };
 
-                const data = profileSnapshot.data();
-                const status = data.status || (data.approved ? 'active' : 'pending');
-                if (data.approved === true && status !== 'blocked' && status !== 'deleted') {
-                    setAccessDenied(null);
-                    setIncompleteUser(null);
-                    setUserProfile(data);
-                    setUser(currentUser);
-                    return;
-                }
-                return denyAccess(status === 'deleted' || status === 'blocked' ? status : 'pending');
-            }, error => {
-                if (auth.currentUser?.uid !== currentUser.uid) return;
+            const stopListening = onSnapshot(profileRef, { includeMetadataChanges: true }, applyProfile, error => {
+                if (!isCurrent()) return;
                 console.error('Não foi possível validar o acesso:', error);
                 return denyAccess('error');
             });
+            page?.addEventListener('offline', suspendAccess);
+            page?.addEventListener('online', refreshProfile);
+            page?.addEventListener('pageshow', onPageShow);
+            pageDocument?.addEventListener('visibilitychange', refreshProfile);
+            unsubscribeProfile = () => {
+                watching = false;
+                stopListening();
+                page?.removeEventListener('offline', suspendAccess);
+                page?.removeEventListener('online', refreshProfile);
+                page?.removeEventListener('pageshow', onPageShow);
+                pageDocument?.removeEventListener('visibilitychange', refreshProfile);
+            };
         });
 
         return () => {
@@ -1406,11 +1458,11 @@ function App() {
         };
     }, []);
 
-    if (loadingAuth) return React.createElement('div', { className: "min-h-screen flex flex-col gap-3 items-center justify-center bg-slate-950 text-white" }, React.createElement('div', { className: "app-loading-dot w-12 h-12 rounded-2xl bg-amber-400 text-slate-900 grid place-items-center" }, React.createElement(Store, { size: 23 })), React.createElement('span', { className: "text-sm font-bold text-slate-300" }, "Carregando sistema..."));
+    if (loadingAuth) return React.createElement('div', { className: "min-h-screen flex flex-col gap-3 items-center justify-center bg-slate-950 text-white" }, React.createElement('div', { className: "app-loading-dot w-12 h-12 rounded-2xl bg-amber-400 text-slate-900 grid place-items-center" }, React.createElement(Store, { size: 23 })), React.createElement('span', { className: "text-sm font-bold text-slate-300" }, loadingAuth === 'offline' ? "Aguardando conexão para verificar o acesso..." : "Verificando acesso..."));
     
     if (accessDenied) return React.createElement('div', { className: "min-h-screen flex flex-col items-center justify-center bg-red-50 p-6 text-center" },
         React.createElement(Lock, { size: 48, className: "text-red-500 mb-4" }),
-        React.createElement('h1', { className: "text-2xl font-bold text-red-800 mb-2" }, accessDenied === 'pending' ? "Cadastro em análise" : "Acesso revogado"),
+        React.createElement('h1', { className: "text-2xl font-bold text-red-800 mb-2" }, accessDenied === 'pending' ? "Cadastro em análise" : accessDenied === 'error' ? "Não foi possível verificar o acesso" : "Acesso revogado"),
         React.createElement('p', { className: "text-red-600 mb-6" }, accessDenied === 'pending'
             ? "Seu cadastro ainda está pendente de aprovação pelo administrador."
             : accessDenied === 'blocked'

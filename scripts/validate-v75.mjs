@@ -258,6 +258,7 @@ for (const [label, validator] of [
   ['vendas atômicas e navegação', 'scripts/validate-v71.mjs'],
   ['relatórios estratégicos', 'scripts/validate-v73.mjs'],
   ['experiência comercial e exportações', 'scripts/validate-v74.mjs'],
+  ['lista e cadastro de clientes', 'scripts/validate-customer-details.mjs'],
   ['cadastro e aprovação de acesso', 'scripts/validate-access-requests.mjs'],
   ['vendas unificadas', 'scripts/validate-unified-sales-v77.mjs'],
   ['posição histórica do crediário', 'scripts/validate-credit-position-v78.mjs'],

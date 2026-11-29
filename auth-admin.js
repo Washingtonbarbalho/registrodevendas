@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'https://esm.sh/react@18.2.0';
 import { Store, AlertTriangle, Mail, UserCheck, Lock, UserCog, Shield, ShieldCheck, X, Search, Edit2, Trash2 } from 'https://esm.sh/lucide-react@0.292.0';
-import { db, auth, APP_ID, ADMIN_EMAIL } from './firebase-config.js?v=113';
-import { collection, query, where, doc, getDoc, onSnapshot, serverTimestamp, writeBatch, runTransaction, deleteField } from './firestore-runtime-v94.js?v=113';
+import { db, auth, APP_ID, ADMIN_EMAIL } from './firebase-config.js?v=114';
+import { collection, query, where, doc, getDoc, onSnapshot, serverTimestamp, writeBatch, runTransaction, deleteField } from './firestore-runtime-v94.js?v=114';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 import { maskPhone, applyPixMask } from './utils.js';
 import { Pagination } from './components.js';
-import { showAppConfirm } from './ui-interactions-v81.js?v=113';
+import { showAppConfirm } from './ui-interactions-v81.js?v=114';
 
 export const AuthScreen = () => {
     const [step, setStep] = useState('email'); 
@@ -122,10 +122,63 @@ export const AuthScreen = () => {
     );
 };
 
-const accessStatus = user => {
+export const accessStatus = user => {
     if (user.status === 'deleted' || user.status === 'blocked') return user.status;
     return user.approved === true ? 'active' : 'pending';
 };
+
+const privateDirectoryFields = ['pixType', 'pixKey', 'pixBank', 'pixName', 'paymentSettings', 'financialData'];
+const directoryCleanup = data => {
+    const fields = privateDirectoryFields.filter(field => Object.hasOwn(data, field));
+    if (!fields.length) return {};
+    return { ...Object.fromEntries(fields.map(field => [field, deleteField()])), privacyMigratedAt: serverTimestamp() };
+};
+
+const privateProfileRef = uid => doc(db, 'artifacts', APP_ID, 'users', uid, 'profile', 'info');
+const directoryEntryRef = uid => doc(db, 'artifacts', APP_ID, 'public', 'data', 'all_users', uid);
+
+// O perfil privado decide o acesso. Só o administrador pode mudar essa decisão.
+const grantAccess = user => runTransaction(db, async transaction => {
+    const entryRef = directoryEntryRef(user.id);
+    const profileRef = privateProfileRef(user.id);
+    const entry = await transaction.get(entryRef);
+    const profile = await transaction.get(profileRef);
+    const expected = accessStatus(user);
+    if (!['pending', 'blocked'].includes(expected) || !entry.exists() || !profile.exists() || accessStatus(entry.data()) !== expected ||
+        ![expected, 'active'].includes(accessStatus(profile.data()))) {
+        throw new Error('O cadastro mudou. Confira o status atual antes de decidir.');
+    }
+    const change = { status: 'active', approved: true, updatedAt: serverTimestamp() };
+    transaction.update(profileRef, change);
+    transaction.update(entryRef, { ...directoryCleanup(entry.data()), ...change });
+});
+
+const revokeAccess = (uid, requestedStatus) => runTransaction(db, async transaction => {
+    const ref = privateProfileRef(uid);
+    const profile = await transaction.get(ref);
+    if (profile.exists() && accessStatus(profile.data()) === 'deleted') return 'deleted';
+    if (requestedStatus === 'deleted') {
+        transaction.set(ref, {
+            status: 'deleted', approved: false, deletedAt: serverTimestamp(), deletedBy: auth.currentUser.uid
+        }, { merge: true });
+    } else if (profile.exists()) {
+        transaction.update(ref, { status: 'blocked', approved: false, updatedAt: serverTimestamp() });
+    }
+    return requestedStatus;
+});
+
+// Uma nova decisão pode chegar antes da atualização da lista. Nunca reaplique a anterior.
+const syncRevokedEntry = (uid, status) => runTransaction(db, async transaction => {
+    const profile = await transaction.get(privateProfileRef(uid));
+    const ref = directoryEntryRef(uid);
+    const entry = await transaction.get(ref);
+    if (profile.exists() ? accessStatus(profile.data()) !== status : status !== 'blocked') {
+        throw new Error('O acesso foi alterado por outra decisão. Confira o cadastro atual.');
+    }
+    if (!entry.exists()) return;
+    if (status === 'deleted') transaction.delete(ref);
+    else transaction.update(ref, { ...directoryCleanup(entry.data()), status: 'blocked', approved: false, updatedAt: serverTimestamp() });
+});
 
 export const AdminAccessButton = ({ onClick }) => {
     const [pendingCount, setPendingCount] = useState(0);
@@ -149,6 +202,8 @@ export const AdminUsersPanel = ({ onClose }) => {
     const [currentPage, setCurrentPage] = useState(1);
     const [listError, setListError] = useState('');
     const [decisionError, setDecisionError] = useState('');
+    const [decisionNotice, setDecisionNotice] = useState('');
+    const [unsynced, setUnsynced] = useState(null);
     const [savingUser, setSavingUser] = useState(null);
     const ITEMS_PER_PAGE = 10;
 
@@ -160,7 +215,7 @@ export const AdminUsersPanel = ({ onClose }) => {
             setUsers(snap.docs.map(d => ({ ...d.data(), id: d.id })));
             const legacyProfiles = snap.docs.filter(snapshot => {
                 const data = snapshot.data();
-                return ['pixType', 'pixKey', 'pixBank', 'pixName', 'paymentSettings', 'financialData'].some(field => Object.prototype.hasOwnProperty.call(data, field));
+                return privateDirectoryFields.some(field => Object.hasOwn(data, field));
             });
             if (!cleaningLegacyFields && legacyProfiles.length > 0) {
                 cleaningLegacyFields = true;
@@ -168,10 +223,8 @@ export const AdminUsersPanel = ({ onClose }) => {
                     try {
                         for (let start = 0; start < legacyProfiles.length; start += 400) {
                             const batch = writeBatch(db);
-                            legacyProfiles.slice(start, start + 400).forEach(snapshot => batch.update(snapshot.ref, {
-                                pixType: deleteField(), pixKey: deleteField(), pixBank: deleteField(), pixName: deleteField(),
-                                paymentSettings: deleteField(), financialData: deleteField(), privacyMigratedAt: serverTimestamp()
-                            }));
+                            legacyProfiles.slice(start, start + 400).forEach(snapshot =>
+                                batch.update(snapshot.ref, directoryCleanup(snapshot.data())));
                             await batch.commit();
                         }
                     } catch (error) {
@@ -214,46 +267,53 @@ export const AdminUsersPanel = ({ onClose }) => {
         }
     };
 
-    const handleAccessDecision = async (user, nextStatus) => {
-        setSavingUser(user.id);
-        setDecisionError('');
-        const directoryRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'all_users', user.id);
-        const profileRef = doc(db, 'artifacts', APP_ID, 'users', user.id, 'profile', 'info');
+    const finishRevocation = async (user, status) => {
+        const name = user.name || user.email || 'Usuário';
         try {
-            await runTransaction(db, async transaction => {
-                const directory = await transaction.get(directoryRef);
-                const profile = await transaction.get(profileRef);
-                if (!directory.exists() || !profile.exists() ||
-                    accessStatus(directory.data()) !== accessStatus(user) || accessStatus(profile.data()) !== accessStatus(user)) {
-                    throw new Error('O cadastro mudou. Confira o status atual antes de decidir.');
-                }
-                const change = { status: nextStatus, approved: nextStatus === 'active', updatedAt: serverTimestamp() };
-                transaction.update(directoryRef, change);
-                transaction.update(profileRef, change);
-            });
+            await syncRevokedEntry(user.id, status);
+            setUnsynced(null);
+            setDecisionError('');
+            setDecisionNotice(status === 'deleted' ? `Cadastro de ${name} excluído. O acesso foi revogado.` : `Acesso de ${name} bloqueado.`);
+        } catch (error) {
+            console.error('Não foi possível sincronizar o diretório:', error);
+            setDecisionError(error.code ? 'A restrição foi salva no perfil. Falta atualizar a lista de usuários.' : error.message);
+            setUnsynced(error.code ? { user, status } : null);
+        }
+    };
+
+    const handleAccessDecision = async (user, status) => {
+        if (status === 'deleted') {
+            const confirmed = await showAppConfirm(
+                `O acesso de ${user.name || user.email} será revogado e o cadastro sairá da lista. Os dados comerciais serão preservados.`,
+                { title: 'Excluir cadastro e revogar acesso?', confirmLabel: 'Excluir e revogar', cancelLabel: 'Manter usuário', danger: true }
+            );
+            if (!confirmed) return;
+        }
+        setSavingUser(user.id);
+        setUnsynced(null);
+        setDecisionError('');
+        setDecisionNotice('');
+        try {
+            if (status === 'active') {
+                await grantAccess(user);
+                setDecisionNotice(`Acesso de ${user.name || user.email} permitido.`);
+            } else {
+                const savedStatus = await revokeAccess(user.id, status);
+                await finishRevocation(user, savedStatus);
+            }
         } catch (error) {
             console.error('Não foi possível alterar o acesso:', error);
-            setDecisionError(error.code ? 'Não foi possível salvar a decisão. Tente novamente.' : error.message);
+            setDecisionError(error.code === 'permission-denied' ? 'O Firebase recusou a alteração de acesso. Confira as permissões do administrador.'
+                : error.code ? 'Não foi possível salvar a decisão. Tente novamente.' : error.message);
         } finally {
             setSavingUser(null);
         }
     };
 
-    const handleDeleteUser = async (userId) => {
-        const confirmed = await showAppConfirm(
-            "O acesso será revogado imediatamente e o cadastro sairá da lista. Os dados comerciais serão preservados.",
-            { title: 'Revogar acesso do usuário?', confirmLabel: 'Revogar acesso', cancelLabel: 'Manter usuário', danger: true }
-        );
-        if (!confirmed) return;
-        const batch = writeBatch(db);
-        batch.set(doc(db, 'artifacts', APP_ID, 'users', userId, 'profile', 'info'), {
-            approved: false,
-            status: 'deleted',
-            deletedAt: serverTimestamp(),
-            deletedBy: auth.currentUser?.uid || null
-        }, { merge: true });
-        batch.delete(doc(db, 'artifacts', APP_ID, 'public', 'data', 'all_users', userId));
-        await batch.commit();
+    const retryDirectory = async () => {
+        setSavingUser(unsynced.user.id);
+        try { await finishRevocation(unsynced.user, unsynced.status); }
+        finally { setSavingUser(null); }
     };
 
     const handleSaveEdit = async () => {
@@ -278,7 +338,9 @@ export const AdminUsersPanel = ({ onClose }) => {
             React.createElement('div', { className: "relative max-w-lg mx-auto" }, React.createElement(Search, { className: "absolute left-3 top-3 text-slate-400", size: 18 }), React.createElement('input', { className: "w-full p-3 pl-10 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900 outline-none", placeholder: "Buscar por nome ou e-mail...", value: searchTerm, onChange: e => setSearchTerm(e.target.value) }))
         ),
         React.createElement('div', { className: "admin-content flex-1 overflow-y-auto p-4 md:p-6 bg-transparent" },
+            decisionNotice && React.createElement('p', { role: 'status', className: 'max-w-5xl mx-auto mb-3 text-emerald-700' }, decisionNotice),
             (listError || decisionError) && React.createElement('p', { role: 'alert', className: 'max-w-5xl mx-auto mb-3 text-red-700' }, listError || decisionError),
+            unsynced && React.createElement('button', { type: 'button', disabled: savingUser !== null, onClick: retryDirectory, className: 'block mx-auto mb-3 underline' }, 'Atualizar lista'),
             React.createElement('div', { className: "admin-users-table max-w-5xl mx-auto list-shell" },
                 paginatedUsers.map(u => {
                     const isMe = u.id === auth.currentUser?.uid || u.email === ADMIN_EMAIL;
@@ -297,12 +359,12 @@ export const AdminUsersPanel = ({ onClose }) => {
                                 type: 'button', disabled, onClick: () => handleAccessDecision(u, allowed ? 'blocked' : 'active'),
                                 className: `px-4 py-2 rounded-lg font-bold text-sm ${allowed ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-700'}`
                             }, pending ? "Aprovar" : allowed ? "Bloquear" : "Permitir"),
-                            !isMe && pending && React.createElement('button', {
+                            !isMe && (pending || status === 'blocked') && React.createElement('button', {
                                 type: 'button', disabled, onClick: () => handleAccessDecision(u, 'blocked'),
                                 className: 'px-4 py-2 rounded-lg font-bold text-sm bg-red-50 text-red-600'
-                            }, 'Recusar'),
-                            React.createElement('button', { onClick: () => handleOpenEdit(u), className: "p-2 text-slate-400 hover:text-blue-500", 'aria-label': 'Editar usuário' }, React.createElement(Edit2, { size: 18 })),
-                            !isMe && React.createElement('button', { onClick: () => handleDeleteUser(u.id), className: "p-2 text-slate-400 hover:text-red-500", 'aria-label': 'Revogar acesso' }, React.createElement(Trash2, { size: 18 }))
+                            }, pending ? 'Recusar' : 'Reaplicar bloqueio'),
+                            React.createElement('button', { disabled, onClick: () => handleOpenEdit(u), className: "p-2 text-slate-400 hover:text-blue-500", 'aria-label': 'Editar usuário' }, React.createElement(Edit2, { size: 18 })),
+                            !isMe && React.createElement('button', { type: 'button', disabled, onClick: () => handleAccessDecision(u, 'deleted'), className: "p-2 text-slate-400 hover:text-red-500", 'aria-label': 'Revogar acesso' }, React.createElement(Trash2, { size: 18 }))
                         )
                     );
                 }),

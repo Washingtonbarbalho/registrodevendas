@@ -1,16 +1,16 @@
 // Gerado por scripts/consolidate-legacy-runtime-v75.mjs — modais finais consolidados.
-import React, { useEffect, useMemo, useState } from 'https://esm.sh/react@18.2.0';
+import React, { useEffect, useMemo, useRef, useState } from 'https://esm.sh/react@18.2.0';
 import { createPortal } from 'https://esm.sh/react-dom@18.2.0';
 import {
     X, Tag, Trash2, Edit2, ArrowUpCircle, ArrowDownCircle, Phone, FileText,
-    MapPin, ShoppingBag, ShieldCheck, SlidersHorizontal, Receipt, CreditCard,
-    Banknote, QrCode, Lock, ChevronRight
+    MapPin, ShieldCheck, SlidersHorizontal, Lock
 } from 'https://esm.sh/lucide-react@0.292.0';
 import {
     formatCurrency, getBrazilDateString, formatDate, analyzeCustomerCredit
-} from './utils.js?v=113';
+} from './utils.js?v=114';
 
-import * as originalModule from './modals-core-runtime-v75.js?v=113';
+import { getCustomerSales, CustomerPurchaseHistory } from './customer-history-runtime-v75.js?v=114';
+import * as originalModule from './modals-core-runtime-v75.js?v=114';
 
 export const UserProfileModal = originalModule.UserProfileModal;
 export const CustomerFormModal = originalModule.CustomerFormModal;
@@ -26,7 +26,9 @@ export const StockMovementModal = originalModule.StockMovementModal;
 
 const formatDateTime = dateStr => {
     if (!dateStr) return '--/--/---- --:--';
-    const date = new Date(dateStr);
+    const date = typeof dateStr.toDate === 'function' ? dateStr.toDate()
+        : new Date(typeof dateStr.seconds === 'number' ? dateStr.seconds * 1000 : dateStr);
+    if (Number.isNaN(date.getTime())) return '--/--/---- --:--';
     return date.toLocaleDateString('pt-BR') + ' ' + date.toLocaleTimeString('pt-BR', {
         hour: '2-digit',
         minute: '2-digit'
@@ -172,7 +174,7 @@ export const ProductDetailsModal = ({ isOpen, onClose, product, salesHistory, on
                             React.createElement(ArrowUpCircle, { size: 18 }), "Movimentar"
                         ),
                         React.createElement('button', { onClick: () => onEdit(product), className: "p-3 bg-slate-100 text-slate-600 font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors" },
-                            React.createElement(Edit2, { size: 18 }), "Editar informações"
+                            React.createElement(Edit2, { size: 18 }), "Editar cliente"
                         )
                     )
                 ),
@@ -216,56 +218,27 @@ export const ProductDetailsModal = ({ isOpen, onClose, product, salesHistory, on
     );
 };
 
-const getSaleTypeLabel = sale => sale.saleType === 'direct' ? 'Venda no caixa' : 'Venda a prazo';
-
-const getPaymentLabel = sale => {
-    if (sale.saleType !== 'direct') {
-        const count = sale.installmentsCount || sale.installments?.length || 1;
-        return `${count}x no crediário`;
-    }
-    const labels = {
-        pix: 'PIX',
-        money: 'Dinheiro',
-        debit: 'Cartão de débito',
-        credit: `Cartão de crédito${sale.cardInstallments > 1 ? ` · ${sale.cardInstallments}x` : ''}`
-    };
-    return labels[sale.paymentMethod] || 'Pagamento direto';
-};
-
-const getSaleStatus = sale => {
-    if (sale.status === 'canceled') return { label: 'Cancelada', className: 'status-canceled' };
-    if (sale.status === 'completed') return { label: 'Concluída', className: 'status-paid' };
-    return { label: 'Em andamento', className: 'status-warning' };
-};
-
 export const CustomerDetailsModal = ({
     isOpen, onClose, customer, salesHistory, onEdit, onCredit, onDelete
 }) => {
     const [tab, setTab] = useState('info');
-
+    const dialogRef = useRef(null);
     useEffect(() => {
-        if (isOpen) setTab('info');
+        const dialog = dialogRef.current;
+        if (!isOpen || !dialog) return;
+        setTab('info');
+        dialog.showModal();
+        return () => dialog.close();
     }, [isOpen, customer?.id]);
 
-    const customerSales = useMemo(() => {
-        if (!customer || !Array.isArray(salesHistory)) return [];
-        const normalizedName = String(customer.name || '').trim().toUpperCase();
-
-        return salesHistory
-            .filter(sale => {
-                if (sale.customerId) return sale.customerId === customer.id;
-                return String(sale.customerName || '').trim().toUpperCase() === normalizedName;
-            })
-            .sort((a, b) => String(b.saleDate || '').localeCompare(String(a.saleDate || '')));
-    }, [customer, salesHistory]);
-
+    const customerSales = useMemo(() => getCustomerSales(customer, salesHistory), [customer, salesHistory]);
     if (!isOpen || !customer) return null;
 
     const creditInfo = analyzeCustomerCredit(customer, 0, salesHistory || []);
     const activeSales = customerSales.filter(sale => sale.status !== 'canceled');
     const totalPurchased = activeSales.reduce((sum, sale) => sum + (Number(sale.totalPrice) || 0), 0);
     const directPurchases = activeSales.filter(sale => sale.saleType === 'direct').length;
-    const termPurchases = activeSales.filter(sale => sale.saleType === 'prazo' || !sale.saleType).length;
+    const termPurchases = activeSales.length - directPurchases;
     const inactive = customer.creditEnabled === false;
     const fullAddress = [
         customer.street,
@@ -274,25 +247,29 @@ export const CustomerDetailsModal = ({
         customer.neighborhood,
         customer.cityState,
         customer.cep
-    ].filter(Boolean).join(', ');
+    ].filter(value => value != null && String(value).trim() !== '').join(', ');
 
-    const modal = React.createElement('div', {
+    const closeDetails = () => {
+        dialogRef.current?.close();
+        onClose();
+    };
+    const modal = React.createElement('dialog', {
+        ref: dialogRef,
+        onCancel: event => { event.preventDefault(); closeDetails(); },
         className: "customer-details-modal-overlay app-modal-overlay fixed inset-0 flex items-center justify-center p-4 z-[9998] backdrop-blur-sm",
-        role: "dialog",
-        'aria-modal': "true",
-        'aria-label': `Detalhes de ${customer.name}`
+        'aria-label': `Cadastro de ${customer.name}`
     },
         React.createElement('div', { className: "app-modal-panel desktop-modal desktop-modal-customer-details bg-white rounded-2xl w-full max-w-lg max-h-[94vh] flex flex-col shadow-2xl animate-fade-in" },
             React.createElement('div', { className: "desktop-modal-header customer-details-header p-5 border-b border-slate-100 flex justify-between items-start bg-slate-900 text-white rounded-t-2xl shrink-0" },
                 React.createElement('div', { className: "min-w-0" },
                     React.createElement('p', { className: "text-[10px] font-black uppercase tracking-widest text-yellow-400 mb-1" }, "Cadastro do cliente"),
-                    React.createElement('h3', { className: "text-xl font-bold leading-tight truncate" }, customer.name),
+                    React.createElement('h3', { className: "text-xl font-bold leading-tight break-words" }, customer.name),
                     React.createElement('div', { className: "flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-slate-300" },
                         customer.phone && React.createElement('span', { className: "flex items-center gap-1" }, React.createElement(Phone, { size: 13 }), customer.phone),
                         customer.document && React.createElement('span', { className: "flex items-center gap-1" }, React.createElement(FileText, { size: 13 }), customer.document)
                     )
                 ),
-                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-800 rounded-full text-slate-300 transition-colors", 'aria-label': "Fechar" }, React.createElement(X, { size: 20 }))
+                React.createElement('button', { onClick: closeDetails, className: "p-2 hover:bg-slate-800 rounded-full text-slate-300 transition-colors", 'aria-label': "Fechar" }, React.createElement(X, { size: 20 }))
             ),
             React.createElement('div', { className: "customer-details-tabs flex border-b border-slate-100 shrink-0 bg-slate-50" },
                 React.createElement('button', { onClick: () => setTab('info'), className: `flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${tab === 'info' ? 'border-yellow-500 text-slate-800' : 'border-transparent text-slate-400 hover:text-slate-600'}` }, "Cadastro e crédito"),
@@ -307,7 +284,8 @@ export const CustomerDetailsModal = ({
                             React.createElement('div', null, React.createElement('span', null, "CPF / CNPJ"), React.createElement('strong', null, customer.document || "Não informado")),
                             React.createElement('div', null, React.createElement('span', null, "Nascimento"), React.createElement('strong', null, customer.birthDate ? formatDate(customer.birthDate) : "Não informado")),
                             React.createElement('div', null, React.createElement('span', null, "Profissão"), React.createElement('strong', null, customer.profession || "Não informada")),
-                            React.createElement('div', null, React.createElement('span', null, "Renda mensal"), React.createElement('strong', null, customer.income ? formatCurrency(customer.income) : "Não informada"))
+                            React.createElement('div', null, React.createElement('span', null, "Renda mensal"), React.createElement('strong', null, customer.income != null && customer.income !== '' ? formatCurrency(customer.income) : "Não informada")),
+                            customer.createdAt && React.createElement('div', null, React.createElement('span', null, "Data do cadastro"), React.createElement('strong', null, formatDateTime(customer.createdAt)))
                         )
                     ),
                     React.createElement('section', { className: "customer-detail-card customer-credit-card" },
@@ -322,7 +300,9 @@ export const CustomerDetailsModal = ({
                             React.createElement('div', null, React.createElement('span', null, "Limite total"), React.createElement('strong', null, formatCurrency(creditInfo.calculatedLimit || 0))),
                             React.createElement('div', null, React.createElement('span', null, "Em aberto"), React.createElement('strong', { className: "text-orange-600" }, formatCurrency(creditInfo.currentDebt || 0))),
                             React.createElement('div', null, React.createElement('span', null, "Disponível"), React.createElement('strong', { className: inactive ? 'text-slate-400' : 'text-emerald-700' }, formatCurrency(inactive ? 0 : creditInfo.availableLimit || 0))),
-                            React.createElement('div', null, React.createElement('span', null, "Tipo de limite"), React.createElement('strong', null, creditInfo.limitSource === 'manual' ? "Personalizado" : "Automático"))
+                            React.createElement('div', null, React.createElement('span', null, "Tipo de limite"), React.createElement('strong', null, creditInfo.limitSource === 'manual' ? "Personalizado" : "Automático")),
+                            React.createElement('div', null, React.createElement('span', null, "Compras com parcelas atrasadas"), React.createElement('strong', null, !inactive && customer.creditIgnoreOverdue === true ? "Permitidas" : "Bloqueadas")),
+                            customer.creditUpdatedAt && React.createElement('div', null, React.createElement('span', null, "Crédito atualizado em"), React.createElement('strong', null, formatDateTime(customer.creditUpdatedAt)))
                         )
                     ),
                     React.createElement('section', { className: "customer-detail-card customer-address-card desktop-span-full" },
@@ -349,55 +329,11 @@ export const CustomerDetailsModal = ({
                             React.createElement(SlidersHorizontal, { size: 18 }), "Configurar crédito"
                         ),
                         React.createElement('button', { onClick: () => onEdit(customer), className: "customer-detail-action is-edit" },
-                            React.createElement(Edit2, { size: 18 }), "Editar informações"
+                            React.createElement(Edit2, { size: 18 }), "Editar cliente"
                         )
                     )
                 ),
-                tab === 'history' && React.createElement('div', { className: "customer-purchase-history animate-fade-in" },
-                    customerSales.length === 0
-                        ? React.createElement('div', { className: "empty-state py-12" },
-                            React.createElement('div', { className: "empty-state-icon" }, React.createElement(ShoppingBag, { size: 22 })),
-                            React.createElement('p', { className: "empty-state-title" }, "Nenhuma compra encontrada"),
-                            React.createElement('p', { className: "empty-state-copy" }, "As vendas a prazo e no caixa deste cliente aparecerão aqui.")
-                        )
-                        : React.createElement(React.Fragment, null,
-                            React.createElement('div', { className: "customer-purchase-history-header", 'aria-hidden': "true" },
-                                React.createElement('span', null, "Compra"),
-                                React.createElement('span', null, "Pagamento"),
-                                React.createElement('span', null, "Status"),
-                                React.createElement('span', null, "Valor")
-                            ),
-                            customerSales.map(sale => {
-                                const saleStatus = getSaleStatus(sale);
-                                const itemCount = (sale.items || []).reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
-                                const TypeIcon = sale.saleType === 'direct'
-                                    ? (sale.paymentMethod === 'pix' ? QrCode : sale.paymentMethod === 'money' ? Banknote : CreditCard)
-                                    : Receipt;
-
-                                return React.createElement('div', { key: sale.id, className: "customer-purchase-row" },
-                                    React.createElement('div', { className: "customer-purchase-main" },
-                                        React.createElement('div', { className: "customer-purchase-icon" }, React.createElement(TypeIcon, { size: 18 })),
-                                        React.createElement('div', { className: "min-w-0" },
-                                            React.createElement('strong', { className: "text-sm text-slate-800 block" }, getSaleTypeLabel(sale)),
-                                            React.createElement('span', { className: "text-xs text-slate-500 block mt-0.5" }, `${formatDate(sale.saleDate)} · ${itemCount} ${itemCount === 1 ? 'item' : 'itens'}`)
-                                        )
-                                    ),
-                                    React.createElement('div', { className: "customer-purchase-payment" },
-                                        React.createElement('span', { className: "list-label-mobile" }, "Pagamento"),
-                                        React.createElement('strong', null, getPaymentLabel(sale))
-                                    ),
-                                    React.createElement('div', { className: "customer-purchase-status" },
-                                        React.createElement('span', { className: `status-badge ${saleStatus.className}` }, saleStatus.label)
-                                    ),
-                                    React.createElement('div', { className: "customer-purchase-value" },
-                                        React.createElement('span', { className: "list-label-mobile" }, "Valor"),
-                                        React.createElement('strong', null, formatCurrency(sale.totalPrice || 0)),
-                                        React.createElement(ChevronRight, { size: 16, className: "hidden md:block text-slate-300" })
-                                    )
-                                );
-                            })
-                        )
-                )
+                tab === 'history' && React.createElement(CustomerPurchaseHistory, { customerSales })
             ),
             React.createElement('div', { className: "desktop-modal-footer customer-details-footer p-4 border-t border-slate-100 bg-white rounded-b-2xl shrink-0" },
                 React.createElement('button', { onClick: () => onDelete(customer), className: "customer-delete-button" },

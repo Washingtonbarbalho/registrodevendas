@@ -5,6 +5,7 @@ import {
   deleteField,
   doc,
   getDoc as firebaseGetDoc,
+  getDocFromServer,
   getDocs as firebaseGetDocs,
   onSnapshot as firebaseOnSnapshot,
   query,
@@ -19,9 +20,9 @@ import {
   beginDatabaseActivity,
   finishDatabaseActivityAfterPaint,
   trackDatabaseOperation
-} from './database-activity-v94.js?v=113';
+} from './database-activity-v94.js?v=114';
 
-export { collection, deleteField, doc, query, serverTimestamp, where };
+export { collection, deleteField, doc, getDocFromServer, query, serverTimestamp, where };
 
 const LOAD_MESSAGE = 'Carregando informações...';
 const SAVE_MESSAGE = 'Salvando e atualizando informações...';

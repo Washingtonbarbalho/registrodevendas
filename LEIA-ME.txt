@@ -1,4 +1,9 @@
-REGISTRO DE VENDAS — VERSÃO 113
+REGISTRO DE VENDAS — VERSÃO 114
+
+CADASTRO DE CLIENTES E CONTROLE DE ACESSO
+- Na aba Clientes, clique ou toque na linha para abrir o cadastro. Dentro dele você pode consultar o histórico de compras, configurar o crédito, editar os dados e excluir o cliente.
+- Em Gerenciar usuários, Bloquear encerra o acesso à loja e Permitir libera uma nova entrada. Se um cadastro antigo já aparece como bloqueado, Reaplicar bloqueio confirma a restrição no perfil do usuário.
+- Excluir e revogar retira o usuário da lista e impede novas entradas. Os dados comerciais ficam preservados.
 
 NOVA VENDA E SOLICITAÇÕES DE ACESSO
 - No computador, Pagamento fica logo abaixo de Vendedor e comissão. Em Clientes e em Nova venda, a busca aceita nome, CPF ou CNPJ com ou sem pontuação.

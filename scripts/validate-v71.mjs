@@ -183,7 +183,7 @@ for (const marker of [
   "setNewSaleMode('unified')",
   'buildSaleInventoryPlan(requestedItems, inventoryRecords)',
   'getSalesAccrualSummary(sales, dashStartDate, dashEndDate)',
-  "status === 'deleted' || status === 'blocked'"
+  "if (status !== 'active') return denyAccess(status)"
 ]) assert.ok(source.includes(marker), `Integração v71 ausente: ${marker}`);
 
 for (const obsolete of [
@@ -377,11 +377,11 @@ assert.ok(!salesUi.includes("React.createElement('select', { value: status"),
 assert.ok(!salesUi.includes("'À vista'"),
   'A classificação do fluxo direto não pode ser confundida com a modalidade de pagamento.');
 
-for (const historyFile of ['customer-history-runtime-v75.js', 'modals-runtime-v75.js']) {
-  const historySource = fs.readFileSync(new URL(`../${historyFile}`, import.meta.url), 'utf8');
-  assert.ok(historySource.includes('Venda no caixa'), `${historyFile} precisa usar a classificação Venda no caixa.`);
-  assert.ok(!historySource.includes('Venda à vista'), `${historyFile} ainda usa a classificação antiga.`);
-}
+const customerHistory = fs.readFileSync(new URL('../customer-history-runtime-v75.js', import.meta.url), 'utf8');
+assert.ok(customerHistory.includes('Venda no caixa'));
+assert.ok(!customerHistory.includes('Venda à vista'));
+const customerDetails = fs.readFileSync(new URL('../modals-runtime-v75.js', import.meta.url), 'utf8');
+assert.ok(customerDetails.includes('React.createElement(CustomerPurchaseHistory, { customerSales })'));
 
 const baseSale = fs.readFileSync(new URL('../nova-venda-runtime-v75.js', import.meta.url), 'utf8');
 for (const marker of [

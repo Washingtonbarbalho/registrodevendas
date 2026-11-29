@@ -1,15 +1,17 @@
 // Gerado por scripts/consolidate-legacy-runtime-v75.mjs — clientes consolidados.
-import React, { useState } from 'https://esm.sh/react@18.2.0';
+import React, { useRef, useState } from 'https://esm.sh/react@18.2.0';
 import { createPortal } from 'https://esm.sh/react-dom@18.2.0';
-import { Search, Phone, FileText, MapPin, ShieldCheck, Pencil, Trash2, Plus, Users, X, Lock, SlidersHorizontal, History } from 'https://esm.sh/lucide-react@0.292.0';
-import { formatCurrency, analyzeCustomerCredit, maskMoney, parseMoney } from './utils.js?v=113';
-import { Pagination, MoneyInput } from './components.js?v=113';
-import { CustomerPurchaseHistoryModal } from './customer-history-runtime-v75.js?v=113';
-import { db, auth, APP_ID } from './firebase-config.js?v=113';
-import { doc, updateDoc } from './firestore-runtime-v94.js?v=113';
+import { Search, Phone, FileText, MapPin, ShieldCheck, ChevronRight, Plus, Users, X, Lock } from 'https://esm.sh/lucide-react@0.292.0';
+import { formatCurrency, analyzeCustomerCredit, maskMoney, parseMoney } from './utils.js?v=114';
+import { Pagination, MoneyInput } from './components.js?v=114';
+import { CustomerDetailsModal } from './modals-runtime-v75.js?v=114';
+import { db, auth, APP_ID } from './firebase-config.js?v=114';
+import { doc, updateDoc } from './firestore-runtime-v94.js?v=114';
 
-export const AbaClientes = ({ customerSearch, setCustomerSearch, setCustomerModalData, paginatedCustomers, sales, requestDelete, sortedCustomers, customersPage, setCustomersPage, ITEMS_PER_PAGE }) => {
-    const [historyModal, setHistoryModal] = useState({ open: false, customer: null });
+export const AbaClientes = ({ customers, customerActionOpen, customerSearch, setCustomerSearch, setCustomerModalData, paginatedCustomers, sales, requestDelete, sortedCustomers, customersPage, setCustomersPage, ITEMS_PER_PAGE }) => {
+    const [detailsId, setDetailsId] = useState(null);
+    const detailsTrigger = useRef(null);
+    const detailsCustomer = detailsId ? customers.find(customer => customer.id === detailsId) : null;
     const [creditModal, setCreditModal] = useState({ open: false, customer: null });
     const [creditEnabled, setCreditEnabled] = useState(true);
     const [limitMode, setLimitMode] = useState('automatic');
@@ -136,7 +138,7 @@ export const AbaClientes = ({ customerSearch, setCustomerSearch, setCustomerModa
             React.createElement('div', { className: "page-heading" },
                 React.createElement('div', { className: "page-heading-copy" },
                     React.createElement('h2', { className: "page-title" }, "Clientes"),
-                    React.createElement('p', { className: "page-description" }, "Dados de contato, crédito e histórico de compras em uma única lista.")
+                    React.createElement('p', { className: "page-description" }, "Selecione um cliente para consultar o cadastro, o crédito e o histórico de compras.")
                 ),
                 React.createElement('button', {
                     onClick: () => setCustomerModalData({ open: true, data: null }),
@@ -157,12 +159,12 @@ export const AbaClientes = ({ customerSearch, setCustomerSearch, setCustomerModa
             ),
 
             React.createElement('div', { className: "list-shell" },
-                React.createElement('div', { className: "list-header customer-list-header md:grid-cols-[minmax(0,1.7fr)_minmax(150px,1fr)_130px_140px_164px]" },
+                React.createElement('div', { className: "list-header customer-list-header md:grid-cols-[minmax(0,1.7fr)_minmax(120px,1fr)_110px_120px_20px]" },
                     React.createElement('span', null, "Cliente"),
                     React.createElement('span', null, "Localização"),
                     React.createElement('span', null, "Em aberto"),
                     React.createElement('span', null, "Crédito"),
-                    React.createElement('span', { className: "text-right" }, "Ações")
+                    React.createElement('span', { 'aria-hidden': true })
                 ),
 
                 paginatedCustomers.length === 0
@@ -176,17 +178,24 @@ export const AbaClientes = ({ customerSearch, setCustomerSearch, setCustomerModa
                         const inactive = customer.creditEnabled === false;
                         const availableClass = inactive ? 'text-slate-400' : creditInfo.availableLimit > 0 ? 'text-emerald-700' : 'text-red-600';
 
-                        return React.createElement('div', {
+                        return React.createElement('button', {
+                            type: 'button',
+                            'aria-haspopup': 'dialog',
+                            'aria-label': `Abrir cadastro de ${customer.name}`,
+                            onClick: event => {
+                                detailsTrigger.current = event.currentTarget;
+                                setDetailsId(customer.id);
+                            },
                             key: customer.id,
-                            className: "list-row customer-list-row-actions cursor-default grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.7fr)_minmax(150px,1fr)_130px_140px_164px]"
+                            className: "list-row customer-list-row w-full text-left grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.7fr)_minmax(120px,1fr)_110px_120px_20px]"
                         },
-                            React.createElement('div', { className: "list-main" },
-                                React.createElement('p', { className: "list-title" }, customer.name),
-                                React.createElement('div', { className: "flex flex-wrap items-center gap-x-3 gap-y-1 mt-1" },
+                            React.createElement('span', { className: "list-main" },
+                                React.createElement('span', { className: "list-title block" }, customer.name),
+                                React.createElement('span', { className: "flex flex-wrap items-center gap-x-3 gap-y-1 mt-1" },
                                     customer.phone && React.createElement('span', { className: "list-meta flex items-center gap-1" }, React.createElement(Phone, { size: 12 }), customer.phone),
                                     customer.document && React.createElement('span', { className: "list-meta flex items-center gap-1" }, React.createElement(FileText, { size: 12 }), customer.document)
                                 ),
-                                React.createElement('div', { className: "md:hidden mt-3 flex flex-wrap gap-2" },
+                                React.createElement('span', { className: "md:hidden mt-3 flex flex-wrap gap-2" },
                                     React.createElement('span', { className: "status-badge status-warning" }, `Em aberto: ${formatCurrency(creditInfo.currentDebt)}`),
                                     inactive
                                         ? React.createElement('span', { className: "status-badge status-neutral" }, "Crédito inativo")
@@ -194,43 +203,22 @@ export const AbaClientes = ({ customerSearch, setCustomerSearch, setCustomerModa
                                     React.createElement('span', { className: "status-badge status-info" }, creditInfo.limitSource === 'manual' ? 'Limite manual' : 'Limite automático')
                                 )
                             ),
-                            React.createElement('div', { className: "hidden md:block list-meta" },
+                            React.createElement('span', { className: "hidden md:block list-meta" },
                                 customer.cityState
                                     ? React.createElement('span', { className: "flex items-center gap-1.5" }, React.createElement(MapPin, { size: 14, className: "text-slate-400" }), customer.cityState)
                                     : React.createElement('span', { className: "text-slate-400" }, "Não informado")
                             ),
-                            React.createElement('div', { className: "hidden md:block" },
+                            React.createElement('span', { className: "hidden md:block" },
                                 React.createElement('span', { className: `text-xs font-extrabold ${creditInfo.currentDebt > 0 ? 'text-orange-600' : 'text-slate-400'}` }, formatCurrency(creditInfo.currentDebt))
                             ),
-                            React.createElement('div', { className: "hidden md:flex items-center gap-1.5" },
+                            React.createElement('span', { className: "hidden md:flex items-center gap-1.5" },
                                 React.createElement(inactive ? Lock : ShieldCheck, { size: 14, className: availableClass }),
-                                React.createElement('div', null,
+                                React.createElement('span', null,
                                     React.createElement('span', { className: `text-xs font-extrabold block ${availableClass}` }, inactive ? 'Inativo' : formatCurrency(creditInfo.availableLimit)),
                                     !inactive && React.createElement('span', { className: "text-[9px] font-bold text-slate-400 uppercase" }, creditInfo.limitSource === 'manual' ? 'Manual' : 'Automático')
                                 )
                             ),
-                            React.createElement('div', { className: "list-actions" },
-                                React.createElement('button', {
-                                    onClick: event => { event.stopPropagation(); openCreditSettings(customer); },
-                                    className: "list-action-button",
-                                    title: "Configurar crédito"
-                                }, React.createElement(SlidersHorizontal, { size: 17 })),
-                                React.createElement('button', {
-                                    onClick: event => { event.stopPropagation(); setCustomerModalData({ open: true, data: customer }); },
-                                    className: "list-action-button",
-                                    title: "Editar cliente"
-                                }, React.createElement(Pencil, { size: 17 })),
-                                React.createElement('button', {
-                                    onClick: event => { event.stopPropagation(); setHistoryModal({ open: true, customer }); },
-                                    className: "list-action-button",
-                                    title: "Histórico de compras"
-                                }, React.createElement(History, { size: 17 })),
-                                React.createElement('button', {
-                                    onClick: event => { event.stopPropagation(); requestDelete('customer', customer.id); },
-                                    className: "list-action-button is-danger",
-                                    title: "Excluir cliente"
-                                }, React.createElement(Trash2, { size: 17 }))
-                            )
+                            React.createElement(ChevronRight, { size: 18, className: "justify-self-end text-slate-400", 'aria-hidden': true })
                         );
                     })
             ),
@@ -242,11 +230,17 @@ export const AbaClientes = ({ customerSearch, setCustomerSearch, setCustomerModa
                 onPageChange: setCustomersPage
             })
         ),
-        React.createElement(CustomerPurchaseHistoryModal, {
-            isOpen: historyModal.open,
-            onClose: () => setHistoryModal({ open: false, customer: null }),
-            customer: historyModal.customer,
-            sales
+        React.createElement(CustomerDetailsModal, {
+            isOpen: !!detailsCustomer && !customerActionOpen && !creditModal.open,
+            customer: detailsCustomer,
+            salesHistory: sales,
+            onClose: () => {
+                setDetailsId(null);
+                detailsTrigger.current?.focus({ preventScroll: true });
+            },
+            onCredit: openCreditSettings,
+            onEdit: customer => setCustomerModalData({ open: true, data: customer }),
+            onDelete: customer => requestDelete('customer', customer.id)
         }),
         creditSettingsModal
     );
