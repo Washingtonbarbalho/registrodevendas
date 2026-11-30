@@ -1,4 +1,4 @@
-import { fromCents, money, normalizePurchaseInstallments, splitMoney, toCents } from './financial-core-v70.js?v=116';
+import { fromCents, money, normalizePurchaseInstallments, splitMoney, toCents } from './financial-core-v70.js';
 
 export { money, splitMoney };
 

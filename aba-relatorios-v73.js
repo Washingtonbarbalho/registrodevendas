@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'https://esm.sh/react@18.2.0';
 import { createPortal } from 'https://esm.sh/react-dom@18.2.0';
-import { db, APP_ID } from './firebase-config.js?v=116';
-import { doc, onSnapshot } from './firestore-runtime-v94.js?v=116';
-import { formatCurrency, getBrazilDateString, getCurrentMonthEnd, getCurrentMonthStart } from './utils.js?v=116';
-import { DateRangeFilter, DateRangePicker } from './components.js?v=116';
+import { db, APP_ID } from './firebase-config.js?v=114';
+import { doc, onSnapshot } from './firestore-runtime-v94.js?v=114';
+import { formatCurrency, getBrazilDateString, getCurrentMonthEnd, getCurrentMonthStart } from './utils.js';
+import { DateRangeFilter, DateRangePicker } from './components.js?v=114';
 import {
   buildReport,
   PAYMENT_FILTERS,
@@ -11,14 +11,14 @@ import {
   REPORT_GROUPS,
   reportPeriodLabel,
   SALE_CHANNELS
-} from './reports-engine-v73.js?v=116';
-import { createReportCsvFile, createReportExcelFile, downloadFile, shareFile } from './report-export-v74.js?v=116';
-import { buildRepurchaseSuggestions, buildWhatsappUrl } from './commercial-engine-v74.js?v=116';
-import { buildExecutiveInsights } from './executive-insights-v79.js?v=116';
-import { getReportCategories, getReportFilterCapabilities } from './report-filters-v79.js?v=116';
-import { resolveAnalysisPeriod } from './analysis-period-v79.js?v=116';
-import { showAppDateRange } from './ui-interactions-v81.js?v=116';
-import { commissionCashEntries } from './commissions/core.js?v=116';
+} from './reports-engine-v73.js?v=114';
+import { createReportCsvFile, createReportExcelFile, downloadFile, shareFile } from './report-export-v74.js?v=114';
+import { buildRepurchaseSuggestions, buildWhatsappUrl } from './commercial-engine-v74.js?v=114';
+import { buildExecutiveInsights } from './executive-insights-v79.js?v=114';
+import { getReportCategories, getReportFilterCapabilities } from './report-filters-v79.js?v=114';
+import { resolveAnalysisPeriod } from './analysis-period-v79.js?v=114';
+import { showAppDateRange } from './ui-interactions-v81.js?v=114';
+import { commissionCashEntries } from './commissions/core.js?v=114';
 
 const h = React.createElement;
 const EMPTY_FINANCIAL = { entries: [], accounts: [] };

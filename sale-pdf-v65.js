@@ -1,5 +1,5 @@
-import { formatCurrency, formatDate } from './utils.js?v=116';
-import { getHistoryCashAmount, getInstallmentFaceAmount } from './financial-core-v70.js?v=116';
+import { formatCurrency, formatDate } from './utils.js';
+import { getHistoryCashAmount, getInstallmentFaceAmount } from './financial-core-v70.js';
 
 const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 const cleanDate = value => String(value || '').split('T')[0];
@@ -87,13 +87,6 @@ export const generateSalePdfBlob = async ({ sale, userProfile = {}, type = 'deta
     pdf.text(lines, opts.x || margin, y, opts.align ? { align: opts.align } : undefined); y += lines.length * lineHeight + (opts.after ?? 1.5);
   };
   const rule = () => { ensure(4); pdf.setDrawColor(180,180,180); pdf.line(margin, y, width - margin, y); y += 4; };
-  const adjustmentSummary = () => {
-    const received = (sale.additionalReceipts || []).reduce((total, receipt) => total + Math.round(num(receipt.amount) * 100), 0) / 100;
-    const refunded = (sale.cancellations || []).reduce((total, event) => total + Math.round(num(event.customerRefundAmount ?? event.refundAmount) * 100), 0) / 100;
-    if (received > 0) text(`Diferenças de troca já recebidas: ${formatCurrency(received)}`, { size: 8 });
-    if (refunded > 0) text(`Valor devolvido ao cliente: ${formatCurrency(refunded)}`, { size: 8 });
-    if (sale.saleAdjustmentsVersion) text('Valores atualizados após troca ou cancelamento. Entrada e pagamentos preservados no histórico.', { size: 7 });
-  };
 
   if (isDirect) {
     pdf.setFont('helvetica','bold'); pdf.setFontSize(13); pdf.text(store, width / 2, y, { align:'center' }); y += 6;
@@ -101,11 +94,10 @@ export const generateSalePdfBlob = async ({ sale, userProfile = {}, type = 'deta
     text(`Data: ${saleMoment(sale)}`, { size:7 });
     text(`Cliente: ${sale.customerName || 'Venda avulsa'}`, { size:7 });
     rule(); text('ITENS', { size:8, bold:true });
-    (sale.items || []).filter(item => Number(item.quantity) > 0).forEach(item => { text(`${item.quantity || 1}x ${item.productName || 'Produto'}`, { size:7, bold:true, after:.5 }); text(`${formatCurrency(item.price || 0)}`, { size:7, after:1.5 }); });
+    (sale.items || []).forEach(item => { text(`${item.quantity || 1}x ${item.productName || 'Produto'}`, { size:7, bold:true, after:.5 }); text(`${formatCurrency(item.price || 0)}`, { size:7, after:1.5 }); });
     rule();
     if (num(sale.totalDiscount) > 0) text(`Descontos: - ${formatCurrency(sale.totalDiscount)}`, { size:7 });
     text(`TOTAL: ${formatCurrency(sale.totalPrice || 0)}`, { size:11, bold:true });
-    adjustmentSummary();
     text(`Pagamento: ${paymentLabel(sale)}`, { size:7 });
     if ((sale.paymentMethod === 'credit' || sale.paymentMethod === 'debit') && sale.feeConfig) {
       text(`Taxa: ${num(sale.feeConfig.percent).toLocaleString('pt-BR')}% · ${sale.feeConfig.type === 'com_juros' ? 'repassada ao cliente' : 'assumida pela loja'}`, { size:6.5 });
@@ -118,9 +110,8 @@ export const generateSalePdfBlob = async ({ sale, userProfile = {}, type = 'deta
     pdf.setFillColor(15,23,42); pdf.rect(0,0,width,30,'F'); pdf.setTextColor(255,255,255); pdf.setFont('helvetica','bold'); pdf.setFontSize(17); pdf.text(titles[type] || titles.detalhe, margin, 13); pdf.setFontSize(9); pdf.setFont('helvetica','normal'); pdf.text(store, margin, 21); y = 40;
     text(`Contrato: ${contractId(sale)}`, { bold:true }); text(`Data da venda: ${saleMoment(sale)}`); text(`Cliente: ${sale.customerName || 'Cliente'}`); if (sale.customerPhone) text(`Telefone: ${sale.customerPhone}`); rule();
     text('ITENS DA COMPRA', { bold:true, size:10 });
-    (sale.items || []).filter(item => Number(item.quantity) > 0).forEach(item => text(`${item.quantity || 1}x ${item.productName || 'Produto'}  ·  ${formatCurrency(item.price || 0)}`, { size:8 }));
+    (sale.items || []).forEach(item => text(`${item.quantity || 1}x ${item.productName || 'Produto'}  ·  ${formatCurrency(item.price || 0)}`, { size:8 }));
     rule(); text(`Valor total: ${formatCurrency(sale.totalPrice || 0)}`, { size:11, bold:true }); if (num(sale.entryAmount) > 0) text(`Entrada: ${formatCurrency(sale.entryAmount)}`);
-    adjustmentSummary();
     if (type === 'cobranca' && installment) { rule(); text('PARCELA EM COBRANÇA', { bold:true, size:10, color:[185,28,28] }); text(`Parcela ${installment.number}/${sale.installmentsCount || sale.installments?.length || 1}`); text(`Vencimento: ${formatDate(cleanDate(installment.dueDate))}`); text(`Valor em aberto: ${formatCurrency(installment.amount || 0)}`, { bold:true }); }
     if (type === 'recibo' && installment) { const paidValue = historyItem ? getHistoryCashAmount(historyItem) : installment.originalAmount || installment.amount; const paidDate = historyItem ? historyItem.date : installment.paidAt; const receiptDiscount = num(historyItem?.discount); rule(); text('PAGAMENTO REGISTRADO', { bold:true, size:10, color:[4,120,87] }); text(`Parcela ${installment.number}/${sale.installmentsCount || sale.installments?.length || 1}`); text(`Valor recebido: ${formatCurrency(paidValue || 0)}`, { bold:true }); if (receiptDiscount > 0) { text(`Desconto: ${formatCurrency(receiptDiscount)}`); text(`Valor quitado: ${formatCurrency(num(paidValue) + receiptDiscount)}`); } if (historyItem?.paymentMethod) text(`Forma: ${historyItem.paymentMethod === 'pix' ? 'PIX' : 'Dinheiro'}`); text(`Data: ${formatDate(cleanDate(paidDate))}`); }
     rule(); text('PARCELAS', { bold:true, size:10 }); ensure(10);
@@ -136,7 +127,7 @@ export const generateSalePdfBlob = async ({ sale, userProfile = {}, type = 'deta
       x += cols[i];
     });
     y += 8;
-    (sale.installments || []).forEach(inst => { ensure(8); x=margin; const status = inst.paid && inst.settledByCancellation && !inst.paidAt ? 'Saldo cancelado' : inst.paid ? `Pago${inst.paidAt ? ' ' + formatDate(cleanDate(inst.paidAt)) : ''}` : cleanDate(inst.dueDate) < cleanDate(new Date().toISOString()) ? 'Atrasada' : 'Em aberto'; [String(inst.number), formatDate(cleanDate(inst.dueDate)), formatCurrency(inst.originalAmount || inst.amount || 0), status].forEach((value,i)=>{pdf.setFillColor(255,255,255);pdf.setDrawColor(226,232,240);pdf.rect(x,y,cols[i],8,'FD');pdf.setFont('helvetica','normal');pdf.setFontSize(7);pdf.setTextColor(51,65,85);pdf.text(pdf.splitTextToSize(value,cols[i]-3)[0] || '',x+1.5,y+5);x+=cols[i];}); y += 8; });
+    (sale.installments || []).forEach(inst => { ensure(8); x=margin; const status = inst.paid ? `Pago${inst.paidAt ? ' ' + formatDate(cleanDate(inst.paidAt)) : ''}` : cleanDate(inst.dueDate) < cleanDate(new Date().toISOString()) ? 'Atrasada' : 'Em aberto'; [String(inst.number), formatDate(cleanDate(inst.dueDate)), formatCurrency(inst.originalAmount || inst.amount || 0), status].forEach((value,i)=>{pdf.setFillColor(255,255,255);pdf.setDrawColor(226,232,240);pdf.rect(x,y,cols[i],8,'FD');pdf.setFont('helvetica','normal');pdf.setFontSize(7);pdf.setTextColor(51,65,85);pdf.text(pdf.splitTextToSize(value,cols[i]-3)[0] || '',x+1.5,y+5);x+=cols[i];}); y += 8; });
     if (sale.notes) { y += 5; text(`Observações: ${sale.notes}`, { size:8 }); }
     if (sale.status === 'canceled') { y += 4; text(`VENDA CANCELADA${sale.cancelReason ? ` · ${sale.cancelReason}` : ''}`, { bold:true, color:[185,28,28] }); }
   }
@@ -145,7 +136,6 @@ export const generateSalePdfBlob = async ({ sale, userProfile = {}, type = 'deta
 
 const installmentBookletStatus = (sale, installment) => {
   if (sale?.status === 'canceled') return { label: 'VENDA CANCELADA', color: [185, 28, 28] };
-  if (installment?.paid && installment?.settledByCancellation && !installment?.paidAt) return { label: 'SALDO CANCELADO', color: [180, 83, 9] };
   if (installment?.paid) {
     const paidDate = cleanDate(installment.paidAt);
     return { label: paidDate ? `PAGA EM ${formatDate(paidDate)}` : 'PAGA', color: [4, 120, 87] };

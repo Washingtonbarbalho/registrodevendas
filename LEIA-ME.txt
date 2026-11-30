@@ -1,13 +1,4 @@
-REGISTRO DE VENDAS — VERSÃO 116
-
-CANCELAMENTO PARCIAL E TROCA DE PRODUTOS
-- Em Detalhes da venda, use Cancelar produtos ou trocar para escolher os itens e as quantidades, ou Cancelar venda inteira ou trocar para retirar todos os itens atuais.
-- Escolha Cancelar e devolver ou Trocar por outros produtos. A prévia mostra os valores, o estoque e as parcelas antes de confirmar. Informe o motivo e confira os recebimentos e devoluções.
-- No crediário, o cancelamento reduz proporcionalmente as parcelas em aberto, sem apagar a entrada nem o histórico pago. Se o valor cancelado superar o saldo em aberto, o excedente é devolvido ao cliente. O cancelamento total devolve o que foi efetivamente recebido e encerra o saldo restante.
-- Na troca, os produtos novos ficam na mesma venda. Quando os preços são iguais, a cobrança é mantida. Se os produtos novos custarem menos, a diferença reduz o saldo aberto e o excedente é devolvido. Se custarem mais, apenas a diferença é cobrada em dinheiro, PIX, débito, crédito ou novas parcelas de crediário.
-- Taxas de cartão e juros da diferença seguem as configurações da loja. As parcelas anteriores e a entrada do crediário são preservadas nas trocas de valor igual ou maior. A liberação de crédito segue a análise do cliente e permite registrar o motivo de uma exceção.
-- Estoque, financeiro, comissões e histórico são ajustados juntos. Os relatórios mantêm os valores e as parcelas dos períodos anteriores. As quantidades retiradas e entregues ficam registradas, inclusive em trocas sucessivas.
-- O sistema registra os valores; o recebimento e a devolução efetivos devem ser realizados no banco, no caixa ou na operadora do cartão. Confirme a operação somente depois de efetuá-los.
+REGISTRO DE VENDAS — VERSÃO 114
 
 CADASTRO DE CLIENTES E CONTROLE DE ACESSO
 - Na aba Clientes, clique ou toque na linha para abrir o cadastro. Dentro dele você pode consultar o histórico de compras, configurar o crédito, editar os dados e excluir o cliente.

@@ -1,11 +1,11 @@
 import React, { useRef, useState } from 'https://esm.sh/react@18.2.0';
 import { BadgePercent, RefreshCw, PlusCircle, UserPlus, Wallet } from 'https://esm.sh/lucide-react@0.292.0';
-import { formatCurrency, getBrazilDateString } from '../utils.js?v=116';
-import { showAppConfirm } from '../ui-interactions-v81.js?v=116';
-import { isTermSale } from '../financial-core-v70.js?v=116';
-import { commissionMethods, productBase, quote, saleCode, units } from './core.js?v=116';
-import { brl, decimal, finishPercent, moneyDisplay, moneyMask, pastedMoney, percentMask, sellerPhoneMask } from './presentation.js?v=116';
-import { CommissionDialog } from './dialog.js?v=116';
+import { formatCurrency, getBrazilDateString } from '../utils.js?v=114';
+import { showAppConfirm } from '../ui-interactions-v81.js?v=114';
+import { isTermSale } from '../financial-core-v70.js?v=114';
+import { commissionMethods, productBase, quote, saleCode, units } from './core.js?v=114';
+import { brl, decimal, finishPercent, moneyDisplay, moneyMask, pastedMoney, percentMask, sellerPhoneMask } from './presentation.js?v=114';
+import { CommissionDialog } from './dialog.js?v=114';
 
 const h = React.createElement;
 const label = (name, control) => h('label', { className: 'com-field' }, h('span', null, name), control);
@@ -183,7 +183,7 @@ export function CommissionForm({ kind, seller, editing, initialGrantId = '', sal
           h('small', null, term ? 'No crediário, a liberação considera a soma das comissões da venda.' : 'Disponível para repasse após o registro.'))),
 
       kind === 'agreement' && h(React.Fragment, null,
-        select('Comissão com valor a compensar', form.grantId, v => change('grantId', v),
+        select('Comissão de venda cancelada', form.grantId, v => change('grantId', v),
           [option('', 'Selecione a comissão já liquidada'), ...recover.map(r =>
             option(r.id, r.code + ' · ' + r.grant.reason + ' · até ' + brl(r.recoverable)))], { required: true }),
         amountInput('Valor da compensação', form.value, v => change('value', v)),

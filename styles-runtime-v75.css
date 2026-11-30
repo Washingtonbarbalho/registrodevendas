@@ -1,4 +1,4 @@
-/* Estilos consolidados v116 — folha de estilo principal do sistema. */
+/* Estilos consolidados v114 — folha de estilo principal do sistema. */
 :root {
     --app-bg: #f6f7fb;
     --surface: #ffffff;
@@ -7191,41 +7191,6 @@ body > div[id="root"] > div[class*="bg-slate-900"][class*="z-[100]"] {
 .com-totals > div:last-child dd { color: #035f4a; }
 .com-breakdown { display: grid; gap: 7px; }
 .com-statement { margin: 0; padding: 12px; background: #f1faf5; border: 1px solid #cbe1d3; border-radius: 12px; color: #263c33; font: inherit; font-size: .84rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.adjust116-form { display: grid; gap: 17px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.adjust116-purpose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.adjust116-purpose button[aria-pressed="true"] { color: #684500; border-color: #e9bf4e; background: #fffbeb; }
-.adjust116-section { display: grid; gap: 12px; min-width: 0; }
-.adjust116-section h3, .adjust116-summary h3 { margin: 0; font-size: .94rem !important; }
-.adjust116-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 125px); align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
-.adjust116-selection, .adjust116-check { display: flex; align-items: flex-start; gap: 9px; min-width: 0; color: #334155; font-size: .84rem; line-height: 1.5; }
-.adjust116-selection span { min-width: 0; }
-.adjust116-selection strong, .adjust116-replacement-heading > strong { display: block; font-size: .86rem; overflow-wrap: anywhere; }
-.adjust116-selection small { display: block; color: #64748b; font-size: .75rem; }
-.adjust116-form :is(.adjust116-selection, .adjust116-check) input { flex: 0 0 18px; width: 18px !important; height: 18px !important; min-height: 18px !important; margin-top: 2px; accent-color: #a16207; }
-.adjust116-item .com-field > span { font-size: .7rem; }
-.adjust116-item input[type="number"] { min-height: 42px !important; }
-.adjust116-search { display: flex; align-items: center; gap: 9px; padding-left: 12px; border: 1px solid var(--border); border-radius: 11px; }
-.adjust116-search input { border: 0 !important; background: transparent !important; }
-.adjust116-results { display: grid; max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 11px; }
-.adjust116-results button { display: grid; gap: 3px; padding: 11px; text-align: left; border-bottom: 1px solid var(--border); }
-.adjust116-results button:hover { background: #fffbeb; }
-.adjust116-results small { color: #64748b; font-size: .76rem; }
-.adjust116-replacement { display: grid; gap: 10px; padding: 13px; border: 1px solid #bfdbfe; border-radius: 12px; background: #f8fbff; }
-.adjust116-replacement-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.adjust116-replacement-heading button { flex-shrink: 0; }
-.adjust116-replacement .relative input { padding-left: 38px !important; }
-.adjust116-summary { display: grid; gap: 10px; padding: 15px; border: 1px solid #e9d593; border-radius: 12px; background: #fffdf5; }
-.adjust116-summary-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 12px; font-size: .82rem; }
-.adjust116-summary-row strong { font-variant-numeric: tabular-nums; }
-.adjust116-summary-row.is-emphasis { padding-block: 8px; border-block: 1px solid #eee4bf; color: #7c4900; }
-.adjust116-installments { display: grid; gap: 8px; border-top: 1px solid #eee4bf; padding-top: 10px; }
-.adjust116-installments > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 10px; font-size: .77rem; }
-@media (max-width: 540px) {
-  .adjust116-purpose { grid-template-columns: 1fr; }
-  .adjust116-item { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .adjust116-item .com-field { grid-template-columns: minmax(0, 1fr) 85px; align-items: center; }
-  .adjust116-form .com-field :is(input:not([type="checkbox"]), select, textarea) { font-size: 16px !important; }
-}
 .com-page :is(a,button,select):focus-visible, .com-modal :is(a,button,pre):focus-visible { outline: 2px solid #926000; outline-offset: 2px; }
 @media (max-width: 680px) {
   .com-heading { flex-wrap: wrap; }

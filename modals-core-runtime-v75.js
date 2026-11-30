@@ -1,11 +1,11 @@
 // Gerado por scripts/consolidate-legacy-runtime-v75.mjs — modais-base consolidados.
 import React, { useState, useEffect, useMemo } from 'https://esm.sh/react@18.2.0';
 import { PackageMinus, AlertTriangle, MessageCircle, Copy, QrCode, X, User, Wallet, Banknote, Clock, Users, CheckCircle, Edit2, Package, Tag, Info, ShieldAlert, History, XCircle, Receipt, BadgePercent, Calendar, PieChart, Trash2, ArrowUpCircle, ArrowDownCircle } from 'https://esm.sh/lucide-react@0.292.0';
-import { formatCurrency, parseMoney, maskMoney, maskPhone, applyPixMask, generatePixPayload, maskCpfCnpj, maskCep, formatDate, getBrazilDateString } from './utils.js?v=116';
-import { MoneyInput } from './components.js?v=116';
+import { formatCurrency, parseMoney, maskMoney, maskPhone, applyPixMask, generatePixPayload, maskCpfCnpj, maskCep, formatDate, getBrazilDateString } from './utils.js?v=114';
+import { MoneyInput } from './components.js?v=114';
 import QRCode from 'https://esm.sh/qrcode@1.5.4';
-import { getHistoryCashAmount } from './financial-core-v70.js?v=116';
-import { position as commissionPosition } from './commissions/core.js?v=116';
+import { getHistoryCashAmount } from './financial-core-v70.js?v=114';
+import { position as commissionPosition } from './commissions/core.js?v=114';
 
 const formatDateTime = (dateStr) => {
     if (!dateStr) return '--/--/---- --:--';
@@ -1013,7 +1013,7 @@ export const SaleDetailsModal = ({ isOpen, onClose, sale, onPay, onReceiveSelect
 
     const profit = sale.saleType === 'direct'
         ? directNetAmount - (sale.totalCost || 0)
-        : (sale.totalPrice || 0) - (sale.totalCost || 0) - (sale.exchangeStoreFees || 0);
+        : (sale.totalPrice || 0) - (sale.totalCost || 0);
 
     const waType = sale.saleType === 'direct' ? 'comprovante' : (sale.status === 'completed' ? 'quitacao' : 'registro');
     const waTitle = sale.saleType === 'direct' ? 'Enviar Comprovante' : (sale.status === 'completed' ? 'Enviar Quitação' : 'Enviar Resumo da Venda');
@@ -1085,7 +1085,7 @@ export const SaleDetailsModal = ({ isOpen, onClose, sale, onPay, onReceiveSelect
                         React.createElement('div', { key: event.id || eventIndex, className: "bg-white rounded-xl border border-red-100 p-3 space-y-2 shadow-sm" },
                             React.createElement('div', { className: "flex flex-wrap items-start justify-between gap-2" },
                                 React.createElement('div', null,
-                                    React.createElement('p', { className: "text-sm font-black text-slate-800" }, event.type === 'exchange' ? 'Troca de produtos' : event.type === 'partial' ? 'Cancelamento parcial' : 'Cancelamento total'),
+                                    React.createElement('p', { className: "text-sm font-black text-slate-800" }, event.type === 'partial' ? 'Cancelamento parcial' : 'Cancelamento total'),
                                     React.createElement('p', { className: "text-xs text-slate-500" }, formatDetailedDateTime(event.date, event.createdAt))
                                 ),
                                 React.createElement('div', { className: "text-right space-y-1" },
@@ -1110,17 +1110,8 @@ export const SaleDetailsModal = ({ isOpen, onClose, sale, onPay, onReceiveSelect
                                     React.createElement('span', { className: "font-bold text-slate-800" }, formatCurrency(Number(cancelItem.amount) || ((Number(cancelItem.unitPrice) || 0) * (Number(cancelItem.quantity) || 0))))
                                 ))
                             ),
-                            event.type === 'exchange' && React.createElement('div', { className: "space-y-2 border-t border-slate-100 pt-2" },
-                                React.createElement('p', { className: "text-xs font-bold text-slate-700" }, "Novos produtos entregues"),
-                                (event.replacements || []).map((item, index) => React.createElement('div', { key: index, className: "flex justify-between gap-3 text-xs" },
-                                    React.createElement('span', null, item.quantity + 'x ' + item.productName), React.createElement('strong', null, formatCurrency(item.price)))),
-                                React.createElement('p', { className: "text-xs font-bold text-slate-700" }, 'Diferença dos produtos: ' + formatCurrency(Math.abs(event.differenceAmount || 0)) +
-                                    (event.differenceAmount > 0 ? ' a receber' : event.differenceAmount < 0 ? ' a favor do cliente' : ' · sem diferença')),
-                                Number(event.differencePayment?.charged) > 0 && React.createElement('p', { className: "text-xs text-slate-600" },
-                                    (event.differencePayment.method === 'prazo' ? 'Parcelada no crediário: ' : 'Recebida na troca: ') + formatCurrency(event.differencePayment.charged))),
-                            Number(event.installmentReductionAmount) > 0 && React.createElement('p', { className: "text-xs font-bold text-slate-700" }, 'Abatido nas parcelas: ' + formatCurrency(event.installmentReductionAmount)),
                             (Number(event.canceledContractValue) || 0) > 0 && React.createElement('div', { className: "flex justify-between gap-3 border-t border-slate-100 pt-2 text-xs" },
-                                React.createElement('span', { className: "text-slate-500" }, "Redução no total da venda"),
+                                React.createElement('span', { className: "text-slate-500" }, "Valor contratual cancelado"),
                                 React.createElement('strong', { className: "text-slate-800" }, formatCurrency(event.canceledContractValue))
                             )
                         )
@@ -1128,7 +1119,7 @@ export const SaleDetailsModal = ({ isOpen, onClose, sale, onPay, onReceiveSelect
                 ),
 
                 sale.saleType === 'prazo' && React.createElement('div', { className: "sale-details-progress desktop-span-full flex justify-between items-center text-sm text-slate-500 bg-slate-50 p-3 rounded-lg border border-slate-100 relative z-10" },
-                    React.createElement('span', { className: "flex items-center gap-1" }, React.createElement(CheckCircle, { size: 16, className: paidInstallments === totalInst && sale.status !== 'canceled' ? 'text-emerald-500' : 'text-slate-400' }), `${sale.saleAdjustmentsVersion ? 'Encerradas' : 'Pagos'}: ${paidInstallments}/${totalInst}`),
+                    React.createElement('span', { className: "flex items-center gap-1" }, React.createElement(CheckCircle, { size: 16, className: paidInstallments === totalInst && sale.status !== 'canceled' ? 'text-emerald-500' : 'text-slate-400' }), `Pagos: ${paidInstallments}/${totalInst}`),
                     React.createElement('span', { className: "font-bold" }, pendingAmount > 0 ? `Resta: ${formatCurrency(pendingAmount)}` : 'Concluído')
                 ),
 
@@ -1137,7 +1128,7 @@ export const SaleDetailsModal = ({ isOpen, onClose, sale, onPay, onReceiveSelect
                     React.createElement('p', null, 'Comissão combinada: ' + formatCurrency(commissionPosition(sale).total / 100) + ' · Controle interno da loja')),
                 React.createElement('div', { className: "sale-details-items bg-white p-4 rounded-xl border border-slate-200 relative z-10" },
                     React.createElement('p', { className: "text-xs font-bold text-slate-400 uppercase mb-3 flex items-center gap-2" }, React.createElement(Package, { size: 14 }), "Itens da Venda"),
-                    sale.items.filter(item => Number(item.quantity) > 0).map((item, idx) => React.createElement('div', { key: idx, className: "sale-item-record flex justify-between text-sm py-2 border-b border-slate-50 last:border-0" },
+                    sale.items.map((item, idx) => React.createElement('div', { key: idx, className: "sale-item-record flex justify-between text-sm py-2 border-b border-slate-50 last:border-0" },
                         React.createElement('div', null,
                             React.createElement('span', { className: "text-slate-700" }, item.quantity ? `${item.quantity}x ${item.productName}` : item.productName),
                             item.unitDiscount > 0 && React.createElement('span', { className: "ml-2 text-[10px] bg-emerald-100 text-emerald-700 px-1 rounded font-bold" }, `Desconto: ${formatCurrency(item.unitDiscount * item.quantity)}`)
@@ -1203,7 +1194,7 @@ export const SaleDetailsModal = ({ isOpen, onClose, sale, onPay, onReceiveSelect
                             React.createElement('div', { className: "flex justify-between items-center" },
                                 React.createElement('div', { className: "flex items-center gap-3" },
                                     sale.status !== 'canceled' && (inst.paid
-                                        ? React.createElement('span', { className: "sale109-paid-status", title: inst.settledByCancellation && !inst.paidAt ? "Saldo cancelado por ajuste" : "Parcela recebida" }, React.createElement(CheckCircle, { size: 20 }))
+                                        ? React.createElement('span', { className: "sale109-paid-status", title: "Parcela recebida" }, React.createElement(CheckCircle, { size: 20 }))
                                         : React.createElement('label', { className: "sale109-selection-checkbox", title: "Selecionar parcela para recebimento conjunto" },
                                             React.createElement('input', { type: 'checkbox', checked: isSelected, onChange: () => toggleInstallmentSelection(idx), 'aria-label': `Selecionar parcela ${inst.number}` }),
                                             React.createElement('span', null)
@@ -1211,7 +1202,7 @@ export const SaleDetailsModal = ({ isOpen, onClose, sale, onPay, onReceiveSelect
                                     React.createElement('div', null,
                                         React.createElement('p', { className: "text-sm font-bold text-slate-700" }, `Parcela ${inst.number}`),
                                         React.createElement('div', { className: "flex flex-col" },
-                                            inst.settledByCancellation && !inst.paidAt ? React.createElement('span', { className: "text-xs text-orange-700 font-bold" }, "Saldo cancelado por ajuste") : inst.paid && inst.paidAt ? React.createElement('span', { className: "text-xs text-emerald-600 font-bold" }, `Pago dia ${paidDisplayDate}`) : null,
+                                            inst.paid && inst.paidAt ? React.createElement('span', { className: "text-xs text-emerald-600 font-bold" }, `Pago dia ${paidDisplayDate}`) : null,
                                             React.createElement('span', { className: `text-[11px] ${inst.paid ? 'text-slate-400' : isOverdue && sale.status !== 'canceled' ? 'text-red-500 font-bold' : 'text-slate-500'}` }, inst.paid ? `Vencia dia ${formatDate(inst.dueDate)}` : `Vence dia ${formatDate(inst.dueDate)}`)
                                         )
                                     )
@@ -1238,7 +1229,7 @@ export const SaleDetailsModal = ({ isOpen, onClose, sale, onPay, onReceiveSelect
                                 React.createElement('button', { onClick: () => onEdit({ open: true, saleId: sale.id, installmentIndex: idx, data: inst }), className: "flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors" }, React.createElement(Edit2, { size: 14 }), "Ajustar"),
                                 React.createElement('button', { onClick: () => onPay(sale, idx), className: "sale109-receive-button flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold text-white bg-slate-800 rounded-lg hover:bg-slate-700 transition-colors shadow-sm" }, React.createElement(Wallet, { size: 14 }), "Receber"),
                                 sale.customerPhone && React.createElement('button', { onClick: () => onOpenWA('cobranca', sale, inst, null), className: "flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold text-white bg-green-500 rounded-lg hover:bg-green-600 transition-colors shadow-sm" }, React.createElement(MessageCircle, { size: 14 }), "Cobrar")
-                            ) : (inst.paid && sale.status !== 'canceled' && (!inst.settledByCancellation || (inst.history || []).some(entry => entry.type !== 'abatement' && Number(entry.amount) > 0))) ? React.createElement('div', { className: "flex gap-2 mt-2" },
+                            ) : (inst.paid && sale.status !== 'canceled') ? React.createElement('div', { className: "flex gap-2 mt-2" },
                                 sale.customerPhone && React.createElement('button', { onClick: () => onOpenWA('recibo', sale, inst, null), className: "flex-1 flex items-center justify-center gap-1 py-2 text-xs font-bold text-emerald-600 bg-emerald-50 rounded-lg hover:bg-emerald-100 transition-colors shadow-sm border border-emerald-100" }, React.createElement(MessageCircle, { size: 14 }), "Enviar Recibo")
                             ) : null
                         );
@@ -1246,8 +1237,7 @@ export const SaleDetailsModal = ({ isOpen, onClose, sale, onPay, onReceiveSelect
                 )
             ),
             React.createElement('div', { className: "desktop-modal-footer p-4 border-t border-slate-100 bg-white rounded-b-2xl shrink-0 flex flex-col gap-2" },
-                sale.status !== 'canceled' && React.createElement('button', { onClick: () => onCancelSale(sale.id, 'partial'), className: "w-full py-3 text-orange-600 text-sm font-bold bg-orange-50 hover:bg-orange-100 rounded-xl transition-colors border border-orange-100 flex items-center justify-center gap-2" }, React.createElement(PackageMinus, { size: 16 }), "Cancelar produtos ou trocar"),
-                sale.status !== 'canceled' && React.createElement('button', { onClick: () => onCancelSale(sale.id, 'total'), className: "w-full py-3 text-orange-600 text-sm font-bold bg-orange-50 hover:bg-orange-100 rounded-xl transition-colors border border-orange-100 flex items-center justify-center gap-2" }, React.createElement(PackageMinus, { size: 16 }), "Cancelar venda inteira ou trocar"),
+                sale.status !== 'canceled' && React.createElement('button', { onClick: () => onCancelSale(sale.id), className: "w-full py-3 text-orange-600 text-sm font-bold bg-orange-50 hover:bg-orange-100 rounded-xl transition-colors border border-orange-100 flex items-center justify-center gap-2" }, React.createElement(PackageMinus, { size: 16 }), "Cancelar Venda e Voltar Estoque"),
                 allowDeleteSale && React.createElement('button', { onClick: () => { onDeleteSale('sale', sale.id); onClose(); }, className: "w-full py-3 text-red-400 hover:text-red-600 text-sm font-bold bg-white hover:bg-red-50 rounded-xl transition-colors border border-transparent flex items-center justify-center gap-2" }, React.createElement(Trash2, { size: 16 }), "Excluir Registro Permanentemente")
             )
         )

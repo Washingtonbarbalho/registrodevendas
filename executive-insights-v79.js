@@ -1,18 +1,18 @@
-import { getBrazilDateString } from './utils.js?v=116';
-import { money, projectSalesAsOf, sumMoney } from './financial-core-v70.js?v=116';
+import { getBrazilDateString } from './utils.js';
+import { money, projectSalesAsOf, sumMoney } from './financial-core-v70.js';
 import {
   buildDailySalesEvolution,
   buildPeriodComparison,
   buildRecurringCustomers,
   buildReplenishmentForecast,
   getNetOperatingResult
-} from './reports-engine-v73.js?v=116';
+} from './reports-engine-v73.js?v=114';
 import {
   buildCollectionQueue,
   buildRepurchaseSuggestions,
   calculateMonthlyGoals,
   normalizeCommercialGoals
-} from './commercial-engine-v74.js?v=116';
+} from './commercial-engine-v74.js?v=114';
 
 export const buildExecutiveInsights = ({
   sales = [], products = [], customers = [], financialData = {},

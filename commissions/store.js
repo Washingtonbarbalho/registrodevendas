@@ -1,5 +1,5 @@
-import { archiveCommission, grant, makeAgreement, makePayout, portfolio, productBase, quote, readBook, recordTransition, terms } from './core.js?v=116';
-import { sellerPhoneDigits, validSellerPhone } from './presentation.js?v=116';
+import { archiveCommission, grant, makeAgreement, makePayout, portfolio, productBase, quote, readBook, recordTransition, terms } from './core.js?v=114';
+import { sellerPhoneDigits, validSellerPhone } from './presentation.js?v=114';
 
 const must = (v, msg) => { if (!v) throw new Error(msg); };
 const field = key => 'financialData.commissionBook.' + key;

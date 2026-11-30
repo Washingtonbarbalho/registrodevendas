@@ -7,11 +7,10 @@ import {
 } from 'https://esm.sh/lucide-react@0.292.0';
 import {
     formatCurrency, getBrazilDateString, formatDate, analyzeCustomerCredit
-} from './utils.js?v=116';
+} from './utils.js?v=114';
 
-import { getCustomerSales, CustomerPurchaseHistory } from './customer-history-runtime-v75.js?v=116';
-import { getSaleOriginalValues } from './financial-core-v70.js?v=116';
-import * as originalModule from './modals-core-runtime-v75.js?v=116';
+import { getCustomerSales, CustomerPurchaseHistory } from './customer-history-runtime-v75.js?v=114';
+import * as originalModule from './modals-core-runtime-v75.js?v=114';
 
 export const UserProfileModal = originalModule.UserProfileModal;
 export const CustomerFormModal = originalModule.CustomerFormModal;
@@ -70,23 +69,6 @@ export const ProductDetailsModal = ({ isOpen, onClose, product, salesHistory, on
         }
         if (Array.isArray(salesHistory)) {
             salesHistory.forEach(sale => {
-                if (sale.saleAdjustmentsVersion) {
-                    const original = getSaleOriginalValues(sale);
-                    const originals = (original.items || []).filter(item => item.productId === product.id && Number(item.quantity) > 0);
-                    if (originals.length) history.push({ id: 'sale-' + sale.id, date: sale.saleDateTime || sale.saleDate,
-                        type: 'venda', qty: originals.reduce((n, item) => n + Number(item.quantity), 0), isEntry: false,
-                        totalValue: originals.reduce((n, item) => n + Number(item.price || 0), 0), notes: 'Venda p/ ' + (sale.customerName || 'cliente') });
-                    (sale.cancellations || []).forEach(event => {
-                        for (const [items, isEntry] of [[event.items || [], true], [event.replacements || [], false]]) {
-                            items.filter(item => item.productId === product.id).forEach((item, index) => history.push({
-                                id: event.id + ':' + isEntry + ':' + index, date: event.createdAt || event.date,
-                                type: isEntry ? 'cancelamento' : 'venda', isEntry, qty: Number(item.quantity), totalValue: Number(item.price ?? item.amount ?? 0),
-                                notes: (event.type === 'exchange' ? isEntry ? 'Retorno na troca' : 'Entregue na troca' : 'Cancelamento de produto') + ' · ' + event.reason
-                            }));
-                        }
-                    });
-                    return;
-                }
                 const itemMatch = sale.items?.find(item => item.productId === product.id);
                 const cancellationEvents = Array.isArray(sale.cancellations) ? sale.cancellations : [];
                 const partialItems = cancellationEvents

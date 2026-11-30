@@ -5,7 +5,7 @@ import {
   money,
   sumMoney,
   toCents
-} from './financial-core-v70.js?v=116';
+} from './financial-core-v70.js';
 
 const paymentNames = {
   money: 'Dinheiro',
@@ -86,7 +86,7 @@ const buildSaleDetails = account => {
     originTotalLabel: 'Valor total da venda',
     paymentMethod: 'Crediário',
     notes: sale.notes || '',
-    products: (sale.items || []).filter(item => Number(item.quantity) > 0).map(item => {
+    products: (sale.items || []).map(item => {
       const quantity = Math.max(0, Number(item.quantity) || 0);
       const unitValue = money(item.unitPrice ?? (quantity > 0 ? Number(item.price || 0) / quantity : 0));
       return {

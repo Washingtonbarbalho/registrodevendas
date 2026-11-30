@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate, getBrazilDateString } from './utils.js?v=116';
+import { formatCurrency, formatDate, getBrazilDateString } from './utils.js';
 
 export const REPORT_DEFINITIONS = [
   { id: 'result', number: 1, title: 'Resultado financeiro', description: 'Faturamento, custos, lucro, entradas, saídas e resultado do período.' },

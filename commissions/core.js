@@ -1,5 +1,5 @@
 // Valores monetários em centavos; percentuais em centésimos de ponto percentual.
-import { buildSalePaymentEvents, isTermSale, toCents } from '../financial-core-v70.js?v=116';
+import { buildSalePaymentEvents, isTermSale, toCents } from '../financial-core-v70.js?v=114';
 
 const list = value => Array.isArray(value) ? value : [];
 const sum = (rows, get) => rows.reduce((n, row) => n + get(row), 0);
@@ -43,8 +43,6 @@ export function quote(mode, units, base) {
   requireThat(Number.isSafeInteger(base * units), 'Valor fora do limite de cálculo.');
   return Math.round(base * units / 10000);
 }
-export const grantValue = (grant, base) => Math.max(0,
-  quote(grant.mode, grant.units, base) - (grant.mode === 'fixed' ? grant.canceledFixedAmount || 0 : 0));
 export function terms(seller, expenses = 0) {
   requireThat(seller?.id && seller.active !== false, 'O vendedor não está disponível para esta venda.');
   requireThat(natural(expenses), 'Informe despesas diretas válidas.');
@@ -59,9 +57,8 @@ export function grant({ id, mode, units, reason, kind, ...stamp }, base) {
 export function position(sale) {
   const c = sale.commission;
   const base = productBase(sale);
-  const total = sum(c.grants, g => grantValue(g, base));
-  const receipts = isTermSale(sale) ? Math.max(0, sum(buildSalePaymentEvents(sale), e => toCents(e.netAmount ?? e.amount))
-    - sum(list(sale.cancellations), e => toCents(e.storeImpactAmount ?? e.refundAmount))) : toCents(sale.netReceived ?? sale.totalPrice);
+  const total = sum(c.grants, g => quote(g.mode, g.units, base));
+  const receipts = isTermSale(sale) ? sum(buildSalePaymentEvents(sale), e => toCents(e.amount)) : toCents(sale.totalPrice);
   // Vendas antigas podem ter custo apenas nos itens. Ausência de custo não significa custo zero.
   const knownCost = n => n != null && n !== '' && Number.isFinite(Number(n)) && Number(n) >= 0;
   const items = list(sale.items);
@@ -76,16 +73,15 @@ export function position(sale) {
 }
 
 // Histórico aditivo: o combinado não é reescrito por um desconto, recebimento ou estorno.
-export function recordTransition(previous, next, stamp, reason = 'Alteração nos descontos da venda') {
+export function recordTransition(previous, next, stamp) {
   const c = next.commission;
   const before = previous?.commission ? position(previous) : null;
   const after = position(next);
   const events = [];
   if (before && before.base !== after.base) {
     for (const g of c.grants) {
-      const old = previous.commission.grants.find(item => item.id === g.id) || g;
-      const delta = grantValue(g, after.base) - grantValue(old, before.base);
-      if (delta) events.push({ ...stamp, kind: 'reprice', grantId: g.id, amount: delta, reason });
+      const delta = quote(g.mode, g.units, after.base) - quote(g.mode, g.units, before.base);
+      if (delta) events.push({ ...stamp, kind: 'reprice', grantId: g.id, amount: delta, reason: 'Alteração nos descontos da venda' });
     }
   }
   if ((!before || after.released !== before.released) && (after.released || before?.released)) {
@@ -113,14 +109,14 @@ export function portfolio(sales, rawBook) {
   for (const s of sales) if (s.commission && !s.deleted) byId.set(s.id, s);
   const rows = [], history = [];
   const addRow = (g, sellerId, sale, state) => {
-    const amount = state ? grantValue(g, state.base) : g.amount;
+    const amount = state ? quote(g.mode, g.units, state.base) : g.amount;
     const paid = settled.get(g.id) || 0;
     const canceled = sale?.status === 'canceled';
     const open = canceled ? 0 : Math.max(0, amount - paid);
     const released = !state || state.released;
     rows.push({ id: g.id, sellerId, saleId: sale?.id || '', code: saleCode(sale), sale, grant: g,
       amount, paid, canceled, state, pending: released ? 0 : open, available: released ? open : 0,
-      recoverable: Math.max(0, paid - (canceled ? 0 : amount) - (agreed.get(g.id) || 0)) });
+      recoverable: canceled ? Math.max(0, paid - (agreed.get(g.id) || 0)) : 0 });
     history.push({ ...g, sellerId, saleId: sale?.id || '', code: saleCode(sale) });
   };
   for (const sale of byId.values()) {
@@ -153,19 +149,6 @@ export function cancelCommission(sale, book, stamp, reason) {
   return { ...sale.commission, history };
 }
 
-export function adjustSaleCommission(previous, next, book, stamp, event) {
-  if (next.status === 'canceled') return cancelCommission(previous, book, stamp, event.reason);
-  const before = productBase(previous), after = productBase(next);
-  const grants = previous.commission.grants.map(grant => {
-    if (event.type === 'exchange' || grant.mode !== 'fixed' || before <= 0 || after >= before) return grant;
-    const amount = grantValue(grant, before);
-    const retained = Number((BigInt(amount) * BigInt(after) + BigInt(Math.floor(before / 2))) / BigInt(before));
-    return { ...grant, canceledFixedAmount: (grant.canceledFixedAmount || 0) + amount - retained };
-  });
-  return recordTransition(previous, { ...next, commission: { ...previous.commission, grants } }, stamp,
-    (event.type === 'exchange' ? 'Troca de produtos' : 'Cancelamento parcial') + ' · ' + event.reason);
-}
-
 // A exclusão da venda não apaga o extrato do vendedor nem retém dados pessoais do cliente.
 export function archiveCommission(sale) {
   requireThat(sale.status === 'canceled', 'Cancele a venda comissionada antes de excluir.');
@@ -178,8 +161,8 @@ export function archiveCommission(sale) {
 
 export function makeAgreement(port, { grantId, sellerId, sellerName, amount, reason, settlement, method, ...stamp }) {
   const row = port.rows.find(r => r.id === grantId && r.sellerId === sellerId);
-  requireThat(row?.canceled || row?.recoverable > 0, 'Selecione a comissão de uma venda cancelada ou com valor a compensar.');
-  const canceledAt = row.sale.commission.history.filter(e => e.kind === 'canceled' || e.kind === 'reprice' && e.amount < 0).at(-1)?.date;
+  requireThat(row?.canceled, 'Selecione a comissão de uma venda cancelada.');
+  const canceledAt = row.sale.commission.history.find(e => e.kind === 'canceled')?.date;
   requireThat(canceledAt && stamp.date >= canceledAt, 'A data do acordo não pode ser anterior ao cancelamento.');
   requireThat(natural(amount) && amount > 0 && amount <= row.recoverable,
     'O acordo supera o valor já liquidado que ainda não foi compensado.');
