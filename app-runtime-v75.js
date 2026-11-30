@@ -1,47 +1,47 @@
-// Aplicação consolidada v115 — código-fonte principal do sistema.
+// Aplicação consolidada v114 — código-fonte principal do sistema.
 import React, { useState, useEffect, useMemo } from 'https://esm.sh/react@18.2.0';
 import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
 import { Users, User, LogOut, Lock, LayoutDashboard, Receipt, WalletCards, Package, Contact, Store, BadgePercent, Banknote, MoreHorizontal, Plus } from 'https://esm.sh/lucide-react@0.292.0';
 
 // Firebase
-import { app, db, auth, APP_ID } from './firebase-config.js?v=115';
-import { collection, onSnapshot, query, doc, getDoc, getDocFromServer, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, runTransaction, writeBatch } from './firestore-runtime-v94.js?v=115';
+import { app, db, auth, APP_ID } from './firebase-config.js?v=114';
+import { collection, onSnapshot, query, doc, getDoc, getDocFromServer, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, runTransaction, writeBatch } from './firestore-runtime-v94.js?v=114';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 
 // Utils
-import { getCurrentMonthStart, getCurrentMonthEnd, getBrazilDateString, addDays, formatCurrency, formatDate, filterCustomers } from './utils.js?v=115';
-import { aggregateSaleItems, buildSaleInventoryPlan } from './inventory-reliability-v69.js?v=115';
-import { applyInstallmentPayment, applySelectedInstallmentsPayment, buildFinancialLedger, calculatePurchaseReturnFinancialSplit, fromCents, getHistoryCashAmount, getInstallmentFaceAmount, getRealizedSalesProfit, getSalesAccrualSummary, isTermSale, money, normalizeSaleMoney, reverseInstallmentPayment, sumMoney, summarizeFinancialLedger, toCents } from './financial-core-v70.js?v=115';
+import { getCurrentMonthStart, getCurrentMonthEnd, getBrazilDateString, addDays, formatCurrency, formatDate, filterCustomers } from './utils.js?v=114';
+import { aggregateSaleItems, buildSaleInventoryPlan } from './inventory-reliability-v69.js?v=114';
+import { applyInstallmentPayment, applySelectedInstallmentsPayment, buildFinancialLedger, calculatePurchaseReturnFinancialSplit, fromCents, getHistoryCashAmount, getInstallmentFaceAmount, getRealizedSalesProfit, getSalesAccrualSummary, isTermSale, money, normalizeSaleMoney, reverseInstallmentPayment, sumMoney, summarizeFinancialLedger, toCents } from './financial-core-v70.js?v=114';
 
 // Modais
 import { 
     UserProfileModal, CustomerFormModal, ProductDetailsModal, EditInstallmentModal, 
     SaleDetailsModal, InstallmentListModal, PaymentConfirmationModal,
     ConfirmModal, WhatsAppChooserModal, ProductModal
-} from './modals-runtime-v75.js?v=115';
-import { StockMovementModal } from './stock-movement-modal-v68.js?v=115';
+} from './modals-runtime-v75.js?v=114';
+import { StockMovementModal } from './stock-movement-modal-v68.js?v=114';
 
 // Telas Secundárias
-import { AdminAccessButton, AdminUsersPanel, accessStatus } from './auth-admin.js?v=115';
-import { AuthScreen } from './auth-screen-v71.js?v=115';
-import { NewSaleScreen } from './nova-venda-runtime-v75.js?v=115';
+import { AdminAccessButton, AdminUsersPanel, accessStatus } from './auth-admin.js?v=114';
+import { AuthScreen } from './auth-screen-v71.js?v=114';
+import { NewSaleScreen } from './nova-venda-runtime-v75.js?v=114';
 
 // Abas do Dashboard
-import { AbaVisaoGeral } from './aba-visao-geral-fixed.js?v=115';
-import { AbaVendas } from './aba-vendas-v71.js?v=115';
-import { AbaProdutos } from './aba-produtos-v67.js?v=115';
-import { AbaClientes } from './aba-clientes-runtime-v75.js?v=115';
-import { AbaTaxas } from './aba-taxas.js?v=115';
-import { AbaFinanceiro } from './aba-financeiro-v68.js?v=115';
-import { BatchStockModal } from './batch-stock-modal-v68.js?v=115';
-import { AbaRelatorios } from './aba-relatorios-v73.js?v=115';
-import { AbaComercial } from './aba-comercial-v74.js?v=115';
-import { normalizePaymentSettings } from './payment-settings.js?v=115';
-import { shareInstallmentBookletPdf, shareSalePdf } from './sale-pdf-v65.js?v=115';
-import { readSharedAnalysisPeriod, resolveAnalysisPeriod, writeSharedAnalysisPeriod } from './analysis-period-v79.js?v=115';
-import { cancelCommission, readBook, recordTransition } from './commissions/core.js?v=115';
-import { archiveBeforeDelete, bookFrom, createSaleCommission, postCommission, stampFor } from './commissions/store.js?v=115';
-import { CommissionTab } from './commissions/tab.js?v=115';
+import { AbaVisaoGeral } from './aba-visao-geral-fixed.js?v=114';
+import { AbaVendas } from './aba-vendas-v71.js?v=114';
+import { AbaProdutos } from './aba-produtos-v67.js?v=114';
+import { AbaClientes } from './aba-clientes-runtime-v75.js?v=114';
+import { AbaTaxas } from './aba-taxas.js?v=114';
+import { AbaFinanceiro } from './aba-financeiro-v68.js?v=114';
+import { BatchStockModal } from './batch-stock-modal-v68.js?v=114';
+import { AbaRelatorios } from './aba-relatorios-v73.js?v=114';
+import { AbaComercial } from './aba-comercial-v74.js?v=114';
+import { normalizePaymentSettings } from './payment-settings.js?v=114';
+import { shareInstallmentBookletPdf, shareSalePdf } from './sale-pdf-v65.js?v=114';
+import { readSharedAnalysisPeriod, resolveAnalysisPeriod, writeSharedAnalysisPeriod } from './analysis-period-v79.js?v=114';
+import { cancelCommission, readBook, recordTransition } from './commissions/core.js?v=114';
+import { archiveBeforeDelete, bookFrom, createSaleCommission, postCommission, stampFor } from './commissions/store.js?v=114';
+import { CommissionTab } from './commissions/tab.js?v=114';
 
 // Exceção temporária desativada: somente vendas canceladas podem ser excluídas.
 // O filtro de registros excluídos deve continuar ativo ao desativar esta opção.

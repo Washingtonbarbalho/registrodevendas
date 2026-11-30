@@ -1,11 +1,11 @@
 import React, { useRef, useState } from 'https://esm.sh/react@18.2.0';
 import { BadgePercent, RefreshCw, PlusCircle, UserPlus, Wallet } from 'https://esm.sh/lucide-react@0.292.0';
-import { formatCurrency, getBrazilDateString } from '../utils.js?v=115';
-import { showAppConfirm } from '../ui-interactions-v81.js?v=115';
-import { isTermSale } from '../financial-core-v70.js?v=115';
-import { commissionMethods, productBase, quote, saleCode, units } from './core.js?v=115';
-import { brl, decimal, finishPercent, moneyDisplay, moneyMask, pastedMoney, percentMask, sellerPhoneMask } from './presentation.js?v=115';
-import { CommissionDialog } from './dialog.js?v=115';
+import { formatCurrency, getBrazilDateString } from '../utils.js?v=114';
+import { showAppConfirm } from '../ui-interactions-v81.js?v=114';
+import { isTermSale } from '../financial-core-v70.js?v=114';
+import { commissionMethods, productBase, quote, saleCode, units } from './core.js?v=114';
+import { brl, decimal, finishPercent, moneyDisplay, moneyMask, pastedMoney, percentMask, sellerPhoneMask } from './presentation.js?v=114';
+import { CommissionDialog } from './dialog.js?v=114';
 
 const h = React.createElement;
 const label = (name, control) => h('label', { className: 'com-field' }, h('span', null, name), control);

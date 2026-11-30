@@ -7,10 +7,10 @@ import {
 } from 'https://esm.sh/lucide-react@0.292.0';
 import {
     formatCurrency, getBrazilDateString, formatDate, analyzeCustomerCredit
-} from './utils.js?v=115';
+} from './utils.js?v=114';
 
-import { getCustomerSales, CustomerPurchaseHistory } from './customer-history-runtime-v75.js?v=115';
-import * as originalModule from './modals-core-runtime-v75.js?v=115';
+import { getCustomerSales, CustomerPurchaseHistory } from './customer-history-runtime-v75.js?v=114';
+import * as originalModule from './modals-core-runtime-v75.js?v=114';
 
 export const UserProfileModal = originalModule.UserProfileModal;
 export const CustomerFormModal = originalModule.CustomerFormModal;
@@ -135,7 +135,7 @@ export const ProductDetailsModal = ({ isOpen, onClose, product, salesHistory, on
                     React.createElement('span', { className: "text-[10px] font-mono bg-slate-800 text-yellow-400 px-2 py-0.5 rounded" }, `CÓD: #${product.code}`),
                     React.createElement('h3', { className: "text-xl font-bold mt-2 leading-tight" }, product.name)
                 ),
-                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-800 rounded-full text-slate-300 transition-colors", 'aria-label': "Fechar cadastro do produto" }, React.createElement(X, { size: 20 }))
+                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-800 rounded-full text-slate-300 transition-colors" }, React.createElement(X, { size: 20 }))
             ),
             React.createElement('div', { className: "product-modal-tabs flex border-b border-slate-100 shrink-0 bg-slate-50" },
                 React.createElement('button', { onClick: () => setTab('info'), className: `flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${tab === 'info' ? 'border-yellow-500 text-slate-800' : 'border-transparent text-slate-400 hover:text-slate-600'}` }, "Detalhes"),
@@ -174,7 +174,7 @@ export const ProductDetailsModal = ({ isOpen, onClose, product, salesHistory, on
                             React.createElement(ArrowUpCircle, { size: 18 }), "Movimentar"
                         ),
                         React.createElement('button', { onClick: () => onEdit(product), className: "p-3 bg-slate-100 text-slate-600 font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors" },
-                            React.createElement(Edit2, { size: 18 }), "Editar produto"
+                            React.createElement(Edit2, { size: 18 }), "Editar cliente"
                         )
                     )
                 ),

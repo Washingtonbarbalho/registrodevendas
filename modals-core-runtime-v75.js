@@ -1,11 +1,11 @@
 // Gerado por scripts/consolidate-legacy-runtime-v75.mjs — modais-base consolidados.
 import React, { useState, useEffect, useMemo } from 'https://esm.sh/react@18.2.0';
 import { PackageMinus, AlertTriangle, MessageCircle, Copy, QrCode, X, User, Wallet, Banknote, Clock, Users, CheckCircle, Edit2, Package, Tag, Info, ShieldAlert, History, XCircle, Receipt, BadgePercent, Calendar, PieChart, Trash2, ArrowUpCircle, ArrowDownCircle } from 'https://esm.sh/lucide-react@0.292.0';
-import { formatCurrency, parseMoney, maskMoney, maskPhone, applyPixMask, generatePixPayload, maskCpfCnpj, maskCep, formatDate, getBrazilDateString } from './utils.js?v=115';
-import { MoneyInput } from './components.js?v=115';
+import { formatCurrency, parseMoney, maskMoney, maskPhone, applyPixMask, generatePixPayload, maskCpfCnpj, maskCep, formatDate, getBrazilDateString } from './utils.js?v=114';
+import { MoneyInput } from './components.js?v=114';
 import QRCode from 'https://esm.sh/qrcode@1.5.4';
-import { getHistoryCashAmount } from './financial-core-v70.js?v=115';
-import { position as commissionPosition } from './commissions/core.js?v=115';
+import { getHistoryCashAmount } from './financial-core-v70.js?v=114';
+import { position as commissionPosition } from './commissions/core.js?v=114';
 
 const formatDateTime = (dateStr) => {
     if (!dateStr) return '--/--/---- --:--';
@@ -112,7 +112,7 @@ export const PixCodeModal = ({ isOpen, onClose, userProfile, amount, txid, onReg
         React.createElement('div', { className: "app-modal-panel bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl animate-fade-in text-center" },
             React.createElement('div', { className: "flex justify-between items-center mb-4" },
                 React.createElement('h3', { className: "text-lg font-bold text-slate-800 flex items-center gap-2" }, React.createElement(QrCode, { className: "text-emerald-500" }), "Receber via PIX"),
-                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-100 rounded-full", 'aria-label': 'Fechar' }, React.createElement(X, { size: 20 }))
+                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-100 rounded-full" }, React.createElement(X, { size: 20 }))
             ),
             React.createElement('div', { className: "bg-emerald-50 p-4 rounded-xl border border-emerald-100 flex flex-col items-center" },
                 qrDataUrl
@@ -158,7 +158,7 @@ export const UserProfileModal = ({ isOpen, onClose, userProfile, onSave }) => {
         React.createElement('div', { className: "app-modal-panel desktop-modal desktop-modal-profile bg-white rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl animate-fade-in" },
             React.createElement('div', { className: "desktop-modal-header p-4 border-b border-slate-100 flex justify-between items-center" },
                 React.createElement('h3', { className: "font-bold text-lg text-slate-800 flex items-center gap-2" }, React.createElement(User, { className: "text-yellow-500" }), "Meu Perfil"),
-                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-100 rounded-full", 'aria-label': 'Fechar' }, React.createElement(X, { size: 20 }))
+                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-100 rounded-full" }, React.createElement(X, { size: 20 }))
             ),
             React.createElement('div', { className: "desktop-modal-body desktop-profile-grid flex-1 overflow-y-auto p-4 space-y-4" },
                 React.createElement('div', { className: "space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-100" },
@@ -355,7 +355,7 @@ export const InstallmentListModal = ({ isOpen, onClose, title, items, onPay, onO
         React.createElement('div', { className: `app-modal-panel desktop-modal desktop-modal-installments ${installmentLayoutClass} bg-white rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl animate-fade-in` },
             React.createElement('div', { className: "desktop-modal-header p-4 border-b border-slate-100 flex justify-between items-center" },
                 React.createElement('h3', { className: "font-bold text-lg text-slate-800 flex items-center gap-2" }, React.createElement(Clock, { className: "text-yellow-600", size: 20 }), title),
-                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-100 rounded-full", 'aria-label': 'Fechar' }, React.createElement(X, { size: 20 }))
+                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-100 rounded-full" }, React.createElement(X, { size: 20 }))
             ),
             React.createElement('div', { className: "desktop-modal-body installment-groups-grid flex-1 overflow-y-auto p-4 space-y-4" },
                 items.length === 0 ? React.createElement('p', { className: "text-center text-slate-400 py-4" }, "Nenhuma parcela encontrada.") :
@@ -478,7 +478,7 @@ export const ProductModal = ({ isOpen, onClose, onSave, lastCode, initialData })
                     React.createElement('h3', { className: "text-xl font-bold text-slate-800 flex items-center gap-2" }, React.createElement(Package, { className: "text-yellow-500" }), initialData ? 'Editar Produto' : 'Novo Produto'),
                     React.createElement('p', { className: "text-sm text-slate-400 font-mono mt-1" }, `CÓD: #${nextCode}`)
                 ),
-                React.createElement('button', { onClick: onClose, className: "p-2 bg-slate-100 rounded-full hover:bg-slate-200", 'aria-label': 'Fechar' }, React.createElement(X, { size: 20 }))
+                React.createElement('button', { onClick: onClose, className: "p-2 bg-slate-100 rounded-full hover:bg-slate-200" }, React.createElement(X, { size: 20 }))
             ),
             React.createElement('div', { className: "desktop-modal-body product-form-grid p-6 overflow-y-auto flex-1 space-y-4 no-scrollbar" },
                 !initialData && React.createElement('div', { className: "product-form-note desktop-span-full bg-blue-50 p-3 rounded-xl border border-blue-100 flex items-start gap-2" },
@@ -643,7 +643,7 @@ export const ProductDetailsModal = ({ isOpen, onClose, product, salesHistory, on
                     React.createElement('span', { className: "text-[10px] font-mono bg-slate-800 text-yellow-400 px-2 py-0.5 rounded" }, `CÓD: #${product.code}`),
                     React.createElement('h3', { className: "text-xl font-bold mt-2 leading-tight" }, product.name)
                 ),
-                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-800 rounded-full text-slate-300 transition-colors", 'aria-label': 'Fechar' }, React.createElement(X, { size: 20 }))
+                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-800 rounded-full text-slate-300 transition-colors" }, React.createElement(X, { size: 20 }))
             ),
             React.createElement('div', { className: "flex border-b border-slate-100 shrink-0 bg-slate-50" },
                 React.createElement('button', { onClick: () => setTab('info'), className: `flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${tab === 'info' ? 'border-yellow-500 text-slate-800' : 'border-transparent text-slate-400 hover:text-slate-600'}` }, "Detalhes"),
@@ -743,7 +743,7 @@ export const StockMovementModal = ({ isOpen, onClose, product, onSave }) => {
         React.createElement('div', { className: "app-modal-panel desktop-modal desktop-modal-stock-movement bg-white rounded-2xl w-full max-w-sm shadow-2xl animate-fade-in flex flex-col" },
             React.createElement('div', { className: "desktop-modal-header stock-movement-header p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-2xl" },
                 React.createElement('h3', { className: "font-bold text-lg text-slate-800 flex items-center gap-2" }, React.createElement(ArrowUpCircle, { className: "text-yellow-600", size: 20 }), " Movimentar Estoque"),
-                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-200 rounded-full", 'aria-label': 'Fechar' }, React.createElement(X, { size: 20 }))
+                React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-200 rounded-full" }, React.createElement(X, { size: 20 }))
             ),
             React.createElement('div', { className: "desktop-modal-body stock-movement-grid p-5 space-y-4" },
                 React.createElement('div', { className: "stock-product-summary desktop-span-full bg-slate-100 p-3 rounded-xl border border-slate-200 flex justify-between items-center" },
@@ -867,7 +867,7 @@ export const CustomerFormModal = ({ isOpen, onClose, onSave, initialData }) => {
         React.createElement('div', { className: "app-modal-panel desktop-modal desktop-modal-customer-form bg-white rounded-2xl w-full max-w-lg shadow-2xl animate-fade-in flex flex-col max-h-[95vh]" },
             React.createElement('div', { className: "desktop-modal-header p-6 border-b border-slate-100 flex justify-between items-center shrink-0" },
                 React.createElement('h3', { className: "text-xl font-bold text-slate-800 flex items-center gap-2" }, React.createElement(User, { className: "text-yellow-500" }), initialData ? 'Editar Cliente' : 'Novo Cliente'),
-                React.createElement('button', { onClick: onClose, className: "p-2 bg-slate-100 rounded-full hover:bg-slate-200", 'aria-label': 'Fechar' }, React.createElement(X, { size: 20 }))
+                React.createElement('button', { onClick: onClose, className: "p-2 bg-slate-100 rounded-full hover:bg-slate-200" }, React.createElement(X, { size: 20 }))
             ),
             React.createElement('div', { className: "desktop-modal-body customer-form-grid p-6 overflow-y-auto flex-1 space-y-4 no-scrollbar" },
                 React.createElement('div', { className: "bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3" },
@@ -1034,7 +1034,7 @@ export const SaleDetailsModal = ({ isOpen, onClose, sale, onPay, onReceiveSelect
                 React.createElement('div', { className: "flex gap-2 items-center" },
                     onGeneratePdf && React.createElement('button', { onClick: onGeneratePdf, className: "px-2.5 py-2 hover:bg-slate-200 rounded-lg transition-colors text-slate-700 text-xs font-black", title: "Gerar ou compartilhar PDF" }, "PDF"),
                     sale.status !== 'canceled' && React.createElement('button', { onClick: () => onOpenWA(waType, sale, null, null), className: "p-2 hover:bg-green-100 rounded-full transition-colors text-green-600", title: waTitle }, React.createElement(MessageCircle, { size: 20 })),
-                    React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-200 rounded-full transition-colors text-slate-500", 'aria-label': 'Fechar' }, React.createElement(X, { size: 20 }))
+                    React.createElement('button', { onClick: onClose, className: "p-2 hover:bg-slate-200 rounded-full transition-colors text-slate-500" }, React.createElement(X, { size: 20 }))
                 )
             ),
             

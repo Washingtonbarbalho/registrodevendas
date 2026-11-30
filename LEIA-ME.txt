@@ -1,9 +1,4 @@
-REGISTRO DE VENDAS — VERSÃO 115
-
-INTERFACE E NAVEGAÇÃO
-- Nova identidade visual com verde-petróleo, superfícies claras e tipografia DM Sans. Indicadores, listas, formulários e modais seguem os mesmos padrões de leitura e contraste.
-- No computador, a navegação lateral e as tabelas aproveitam a largura disponível. No celular, os dados se reorganizam em cartões, com controles maiores e ações ao alcance do toque.
-- As funções, os cálculos e os fluxos de cadastro, venda, recebimento e administração foram preservados.
+REGISTRO DE VENDAS — VERSÃO 114
 
 CADASTRO DE CLIENTES E CONTROLE DE ACESSO
 - Na aba Clientes, clique ou toque na linha para abrir o cadastro. Dentro dele você pode consultar o histórico de compras, configurar o crédito, editar os dados e excluir o cliente.
