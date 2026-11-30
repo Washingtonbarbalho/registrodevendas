@@ -1,4 +1,4 @@
-import { isTermSale, projectSalesAsOf, toCents } from './financial-core-v70.js';
+import { isTermSale, projectSalesAsOf, toCents } from './financial-core-v70.js?v=116';
 
 const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
@@ -102,7 +102,8 @@ export const applyReportFilters = input => {
       || (!!customer && normalize(sale.customerName) === normalize(customer.name)));
   }
   if (supports.payment && context.paymentFilter !== 'all' && context.reportId !== 'purchases') {
-    sales = sales.filter(sale => (isTermSale(sale) ? 'prazo' : sale.paymentMethod || 'money') === context.paymentFilter);
+    sales = sales.filter(sale => (isTermSale(sale) ? 'prazo' : sale.paymentMethod || 'money') === context.paymentFilter
+      || context.reportId === 'card-fees' && (sale.additionalReceipts || []).some(receipt => receipt.method === context.paymentFilter));
   }
   if (supports.status && !supports.productStatus && context.statusFilter !== 'all') {
     sales = sales.filter(sale => {

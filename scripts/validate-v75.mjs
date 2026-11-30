@@ -272,7 +272,8 @@ for (const [label, validator] of [
   ['recebimento individual e múltiplo', 'scripts/validate-v109.mjs'],
   ['detalhamento após finalizar venda', 'scripts/validate-v110.mjs'],
   ['indicações, liberação, repasses e compensações', 'scripts/validate-commissions-v111.mjs'],
-  ['interface do vendedor e confirmações de valores', 'scripts/validate-commission-ui-v111.mjs']
+  ['interface do vendedor e confirmações de valores', 'scripts/validate-commission-ui-v111.mjs'],
+  ['cancelamento parcial e troca de produtos', 'scripts/validate-sale-adjustments-v116.mjs']
 ]) {
   const result = spawnSync(process.execPath, [validator], { cwd: root, encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`Falha em ${label}:\n${result.stderr || result.stdout}`);

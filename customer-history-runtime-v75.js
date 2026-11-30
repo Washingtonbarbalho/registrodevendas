@@ -3,7 +3,7 @@ import React from 'https://esm.sh/react@18.2.0';
 import {
     ShoppingBag, Receipt, CreditCard, Banknote, QrCode
 } from 'https://esm.sh/lucide-react@0.292.0';
-import { formatCurrency, formatDate } from './utils.js?v=114';
+import { formatCurrency, formatDate } from './utils.js?v=116';
 
 const getSaleTypeLabel = sale => sale.saleType === 'direct' ? 'Venda no caixa' : 'Venda a prazo';
 
@@ -66,7 +66,7 @@ export const CustomerPurchaseHistory = ({ customerSales }) => (
             ),
             customerSales.map(sale => {
                 const saleStatus = getSaleStatus(sale);
-                const itemCount = (sale.items || []).reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+                const itemCount = (sale.items || []).filter(item => Number(item.quantity) > 0).reduce((sum, item) => sum + Number(item.quantity), 0);
                 const TypeIcon = sale.saleType === 'direct'
                     ? (sale.paymentMethod === 'pix' ? QrCode : sale.paymentMethod === 'money' ? Banknote : CreditCard)
                     : Receipt;

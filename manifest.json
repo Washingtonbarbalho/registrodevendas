@@ -11,7 +11,7 @@
   "scope": "./",
   "icons": [
     {
-      "src": "app-icon.svg?v=114",
+      "src": "app-icon.svg?v=116",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

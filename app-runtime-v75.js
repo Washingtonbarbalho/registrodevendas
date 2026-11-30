@@ -1,47 +1,50 @@
-// Aplicação consolidada v114 — código-fonte principal do sistema.
+// Aplicação consolidada v116 — código-fonte principal do sistema.
 import React, { useState, useEffect, useMemo } from 'https://esm.sh/react@18.2.0';
 import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
 import { Users, User, LogOut, Lock, LayoutDashboard, Receipt, WalletCards, Package, Contact, Store, BadgePercent, Banknote, MoreHorizontal, Plus } from 'https://esm.sh/lucide-react@0.292.0';
 
 // Firebase
-import { app, db, auth, APP_ID } from './firebase-config.js?v=114';
-import { collection, onSnapshot, query, doc, getDoc, getDocFromServer, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, runTransaction, writeBatch } from './firestore-runtime-v94.js?v=114';
+import { app, db, auth, APP_ID } from './firebase-config.js?v=116';
+import { collection, onSnapshot, query, doc, getDoc, getDocFromServer, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, runTransaction, writeBatch } from './firestore-runtime-v94.js?v=116';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 
 // Utils
-import { getCurrentMonthStart, getCurrentMonthEnd, getBrazilDateString, addDays, formatCurrency, formatDate, filterCustomers } from './utils.js?v=114';
-import { aggregateSaleItems, buildSaleInventoryPlan } from './inventory-reliability-v69.js?v=114';
-import { applyInstallmentPayment, applySelectedInstallmentsPayment, buildFinancialLedger, calculatePurchaseReturnFinancialSplit, fromCents, getHistoryCashAmount, getInstallmentFaceAmount, getRealizedSalesProfit, getSalesAccrualSummary, isTermSale, money, normalizeSaleMoney, reverseInstallmentPayment, sumMoney, summarizeFinancialLedger, toCents } from './financial-core-v70.js?v=114';
+import { getCurrentMonthStart, getCurrentMonthEnd, getBrazilDateString, addDays, formatCurrency, formatDate, filterCustomers } from './utils.js?v=116';
+import { aggregateSaleItems, buildSaleInventoryPlan } from './inventory-reliability-v69.js?v=116';
+import { applyInstallmentPayment, applySelectedInstallmentsPayment, buildSalePaymentEvents, buildFinancialLedger, calculatePurchaseReturnFinancialSplit, fromCents, getHistoryCashAmount, getInstallmentFaceAmount, getRealizedSalesProfit, getSalesAccrualSummary, isTermSale, money, normalizeSaleMoney, reverseInstallmentPayment, sumMoney, summarizeFinancialLedger, toCents } from './financial-core-v70.js?v=116';
 
 // Modais
 import { 
     UserProfileModal, CustomerFormModal, ProductDetailsModal, EditInstallmentModal, 
     SaleDetailsModal, InstallmentListModal, PaymentConfirmationModal,
     ConfirmModal, WhatsAppChooserModal, ProductModal
-} from './modals-runtime-v75.js?v=114';
-import { StockMovementModal } from './stock-movement-modal-v68.js?v=114';
+} from './modals-runtime-v75.js?v=116';
+import { StockMovementModal } from './stock-movement-modal-v68.js?v=116';
 
 // Telas Secundárias
-import { AdminAccessButton, AdminUsersPanel, accessStatus } from './auth-admin.js?v=114';
-import { AuthScreen } from './auth-screen-v71.js?v=114';
-import { NewSaleScreen } from './nova-venda-runtime-v75.js?v=114';
+import { AdminAccessButton, AdminUsersPanel, accessStatus } from './auth-admin.js?v=116';
+import { AuthScreen } from './auth-screen-v71.js?v=116';
+import { NewSaleScreen } from './nova-venda-runtime-v75.js?v=116';
 
 // Abas do Dashboard
-import { AbaVisaoGeral } from './aba-visao-geral-fixed.js?v=114';
-import { AbaVendas } from './aba-vendas-v71.js?v=114';
-import { AbaProdutos } from './aba-produtos-v67.js?v=114';
-import { AbaClientes } from './aba-clientes-runtime-v75.js?v=114';
-import { AbaTaxas } from './aba-taxas.js?v=114';
-import { AbaFinanceiro } from './aba-financeiro-v68.js?v=114';
-import { BatchStockModal } from './batch-stock-modal-v68.js?v=114';
-import { AbaRelatorios } from './aba-relatorios-v73.js?v=114';
-import { AbaComercial } from './aba-comercial-v74.js?v=114';
-import { normalizePaymentSettings } from './payment-settings.js?v=114';
-import { shareInstallmentBookletPdf, shareSalePdf } from './sale-pdf-v65.js?v=114';
-import { readSharedAnalysisPeriod, resolveAnalysisPeriod, writeSharedAnalysisPeriod } from './analysis-period-v79.js?v=114';
-import { cancelCommission, readBook, recordTransition } from './commissions/core.js?v=114';
-import { archiveBeforeDelete, bookFrom, createSaleCommission, postCommission, stampFor } from './commissions/store.js?v=114';
-import { CommissionTab } from './commissions/tab.js?v=114';
+import { AbaVisaoGeral } from './aba-visao-geral-fixed.js?v=116';
+import { AbaVendas } from './aba-vendas-v71.js?v=116';
+import { AbaProdutos } from './aba-produtos-v67.js?v=116';
+import { AbaClientes } from './aba-clientes-runtime-v75.js?v=116';
+import { AbaTaxas } from './aba-taxas.js?v=116';
+import { AbaFinanceiro } from './aba-financeiro-v68.js?v=116';
+import { BatchStockModal } from './batch-stock-modal-v68.js?v=116';
+import { AbaRelatorios } from './aba-relatorios-v73.js?v=116';
+import { AbaComercial } from './aba-comercial-v74.js?v=116';
+import { normalizePaymentSettings } from './payment-settings.js?v=116';
+import { shareInstallmentBookletPdf, shareSalePdf } from './sale-pdf-v65.js?v=116';
+import { readSharedAnalysisPeriod, resolveAnalysisPeriod, writeSharedAnalysisPeriod } from './analysis-period-v79.js?v=116';
+import { cancelCommission, readBook, recordTransition } from './commissions/core.js?v=116';
+import { archiveBeforeDelete, bookFrom, createSaleCommission, postCommission, stampFor } from './commissions/store.js?v=116';
+import { CommissionTab } from './commissions/tab.js?v=116';
+import { SaleAdjustmentModal } from './sale-adjustments/modal.js?v=116';
+import { saveSaleAdjustment } from './sale-adjustments/store.js?v=116';
+import { cancellationFingerprint } from './sale-adjustments/core.js?v=116';
 
 // Exceção temporária desativada: somente vendas canceladas podem ser excluídas.
 // O filtro de registros excluídos deve continuar ativo ao desativar esta opção.
@@ -450,13 +453,14 @@ const Dashboard = ({ user, userProfile, onLogout }) => {
         }
     };
 
-    const handleCancelSaleLogic = async (saleId, reason) => {
+    const handleCancelSaleLogic = async (saleId, reason, expectedFingerprint = '') => {
         const saleRef = doc(db, 'artifacts', APP_ID, 'users', user.uid, 'sales', saleId);
         await runTransaction(db, async transaction => {
             const saleSnapshot = await transaction.get(saleRef);
             if (!saleSnapshot.exists() || saleSnapshot.data().deleted === true) throw new Error('A venda não foi encontrada.');
             const sale = { ...saleSnapshot.data(), id: saleId };
             if (sale.status === 'canceled') throw new Error('Esta venda já foi cancelada.');
+            if (expectedFingerprint && cancellationFingerprint(sale) !== expectedFingerprint) throw new Error('A venda foi atualizada. Confira a prévia antes de confirmar.');
             const roundMoney = value => Math.round(((Number(value) || 0) + Number.EPSILON) * 100) / 100;
             const historyAmount = item => !item || item.type === 'abatement' ? 0 : roundMoney((Number(item.amount) || 0) + (item.type === 'full_surplus' ? (Number(item.surplus) || 0) : 0));
             const getUnitPrice = item => Number(item?.unitPrice) > 0 ? Number(item.unitPrice) : roundMoney((Number(item?.price) || 0) / Math.max(1, parseInt(item?.quantity, 10) || 1));
@@ -595,17 +599,21 @@ const Dashboard = ({ user, userProfile, onLogout }) => {
         });
     };
 
-    const confirmCancelSale = async () => {
-        const reason = String(cancelModal.reason || '').trim();
-        if (!reason) return alert('Informe o motivo do cancelamento.');
-        try {
-            await handleCancelSaleLogic(cancelModal.saleId, reason);
-            setCancelModal({ open: false, saleId: null, reason: '' });
+    const confirmCancelSale = async request => {
+        const current = sales.find(sale => sale.id === request.saleId);
+        if (request.mode === 'total' && request.purpose === 'refund' && !current?.saleAdjustmentsVersion) {
+            await handleCancelSaleLogic(request.saleId, request.reason, request.expectedFingerprint);
             setSelectedSaleDetail(null);
-        } catch (error) {
-            console.error('Cancelamento não concluído:', error);
-            alert(error?.message || 'Não foi possível cancelar a venda. Nenhuma alteração foi gravada.');
+            return;
         }
+        const updated = await saveSaleAdjustment({
+            db, runTransaction, serverTimestamp, sales,
+            profileRef: commissionProfileRef(), stamp: (date, at) => stampFor(user, userProfile?.name || user.email, date, at),
+            saleRef: id => doc(db, 'artifacts', APP_ID, 'users', user.uid, 'sales', id),
+            productRef: id => doc(db, 'artifacts', APP_ID, 'users', user.uid, 'products', id),
+            customerRef: id => doc(db, 'artifacts', APP_ID, 'users', user.uid, 'customers', id)
+        }, { ...request, actor: user.uid });
+        setSelectedSaleDetail(updated.status === 'canceled' ? null : { ...updated, __pendingSync: true });
     };
 
     const requestDelete = (type, id) => {
@@ -820,7 +828,13 @@ const Dashboard = ({ user, userProfile, onLogout }) => {
                 const latestSale = snapshot.data();
                 if (latestSale.status === 'canceled') throw new Error('Não é possível alterar pagamentos de uma venda cancelada.');
 
-                const reversed = reverseInstallmentPayment(latestSale.installments, instIndex, histIndex, historyItem?.timestamp);
+                const reversed = reverseInstallmentPayment(latestSale.installments, instIndex, histIndex, historyItem?.timestamp,
+                    latestSale.saleAdjustmentsVersion ? { discountCap: latestSale.settlementDiscountTotal || 0 } : {});
+                if (latestSale.saleAdjustmentsVersion) {
+                    const availablePaid = toCents(sumMoney(buildSalePaymentEvents(latestSale), event => event.amount))
+                        - toCents(sumMoney(latestSale.cancellations || [], event => event.customerRefundAmount ?? event.refundAmount ?? 0));
+                    if (toCents(reversed.reversedAmount) > availablePaid) throw new Error('Este recebimento já foi usado em uma devolução ao cliente. O estorno duplicaria o valor devolvido.');
+                }
                 const restoredDiscountCents = toCents(reversed.reversedDiscount || 0);
                 const saleUpdate = {
                     installments: reversed.installments,
@@ -1327,7 +1341,7 @@ const Dashboard = ({ user, userProfile, onLogout }) => {
         React.createElement(SaleDetailsModal, {
             isOpen: !!activeSaleDetails, onClose: () => setSelectedSaleDetail(null), sale: activeSaleDetails,
             onPay: handleClickPay, onReceiveSelected: handleClickSelectedPayments, onEdit: setEditInstallmentModal, onDeletePayment: confirmDeletePayment,
-            onCancelSale: saleId => setCancelModal({ open: true, saleId, reason: '' }), onDeleteSale: requestDelete, allowDeleteSale: TEMPORARY_SALE_DELETION_ENABLED || activeSaleDetails?.status === 'canceled',
+            onCancelSale: (saleId, mode = 'total') => setCancelModal({ open: true, saleId, mode }), onDeleteSale: requestDelete, allowDeleteSale: TEMPORARY_SALE_DELETION_ENABLED || activeSaleDetails?.status === 'canceled',
             onOpenWA: handleOpenWA,
             onGenerateBooklet: () => handleGenerateInstallmentBooklet(activeSaleDetails),
             onGeneratePdf: () => handleGenerateSalePdf({ sale: activeSaleDetails, type: activeSaleDetails?.saleType === 'direct' ? 'comprovante' : (activeSaleDetails?.status === 'completed' ? 'quitacao' : 'registro') })
@@ -1336,7 +1350,11 @@ const Dashboard = ({ user, userProfile, onLogout }) => {
         React.createElement(InstallmentListModal, { isOpen: installmentListModal.open, onClose: () => setInstallmentListModal({ open: false, type: null, data: [] }), title: installmentListModal.type === 'overdue' ? 'Parcelas em atraso' : installmentListModal.type === 'today' ? 'Parcelas vencendo hoje' : 'Parcelas a vencer nos próximos 7 dias', items: installmentListModal.data, onPay: handlePayFromList, onOpenWA: handleOpenWA }),
         React.createElement(PaymentConfirmationModal, { isOpen: paymentModal.open, onClose: () => setPaymentModal({ ...EMPTY_PAYMENT_MODAL }), onConfirm: handleConfirmPayment, installment: paymentModal.item, installments: paymentModal.items, selectedIndices: paymentModal.indices, isLast: paymentModal.isLast, userProfile, txid: paymentModal.txid }),
         React.createElement(ConfirmModal, { isOpen: deletePaymentModal.open, title: "Estornar pagamento?", message: deletePaymentModal.historyItem?.type === 'group_payment' ? "Todas as parcelas deste recebimento serão reabertas e o desconto concedido será removido." : "O valor será devolvido para a parcela e ela ficará em aberto novamente.", onClose: () => setDeletePaymentModal({ open: false, saleId: null, instIndex: null, histIndex: null, historyItem: null }), onConfirm: handleDeletePayment }),
-        React.createElement(ConfirmModal, { isOpen: cancelModal.open, title: "Cancelar venda?", message: "Esta ação irá devolver os produtos ao estoque e invalidar os pagamentos.", isCancel: true, reasonValue: cancelModal.reason, onReasonChange: value => setCancelModal(previous => ({...previous, reason: value})), onClose: () => setCancelModal({ open: false, saleId: null, reason: '' }), onConfirm: confirmCancelSale }),
+        cancelModal.open && sales.find(sale => sale.id === cancelModal.saleId) && React.createElement(SaleAdjustmentModal, {
+            key: cancelModal.saleId + ':' + cancelModal.mode, sale: sales.find(sale => sale.id === cancelModal.saleId), mode: cancelModal.mode,
+            products, customers, sales, paymentSettings, onSave: confirmCancelSale,
+            onClose: () => setCancelModal({ open: false, saleId: null, reason: '' })
+        }),
         React.createElement(ConfirmModal, { isOpen: deleteModal.open, title: deleteModal.type === 'sale' ? "Excluir venda?" : "Tem certeza?", message: deleteModal.type === 'sale' ? "A venda, as parcelas e os pagamentos registrados nela serão excluídos. O estoque atual será mantido. Esta ação não pode ser desfeita." : "O registro será apagado permanentemente.", onClose: () => { setDeleteModal({ open: false, id: null, type: null }); setSelectedSaleDetail(null); }, onConfirm: confirmDelete }),
         React.createElement(WhatsAppChooserModal, { isOpen: waChooserModal.open, phone: waChooserModal.phone, message: waChooserModal.message, title: waChooserModal.title, description: waChooserModal.description, onPdf: waChooserModal.pdfData ? () => handleGenerateSalePdf(waChooserModal.pdfData) : null, onClose: () => setWaChooserModal({ open: false, phone: '', message: '', pdfData: null, title: '', description: '' }) })
     );

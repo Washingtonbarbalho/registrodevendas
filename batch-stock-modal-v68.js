@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'https://esm.sh/react@18.2.0';
 import { createPortal } from 'https://esm.sh/react-dom@18.2.0';
 import { CalendarDays, CreditCard, Package, Search, Trash2, X } from 'https://esm.sh/lucide-react@0.292.0';
-import { db, APP_ID } from './firebase-config.js?v=114';
-import { doc, runTransaction } from './firestore-runtime-v94.js?v=114';
-import { MoneyInput } from './components.js';
-import { formatCurrency, getBrazilDateString, maskMoney, parseMoney } from './utils.js';
-import { buildPurchasePaymentPlan, clampInstallments, getPurchasePaymentBreakdown, money } from './purchase-payment-v68.js';
+import { db, APP_ID } from './firebase-config.js?v=116';
+import { doc, runTransaction } from './firestore-runtime-v94.js?v=116';
+import { MoneyInput } from './components.js?v=116';
+import { formatCurrency, getBrazilDateString, maskMoney, parseMoney } from './utils.js?v=116';
+import { buildPurchasePaymentPlan, clampInstallments, getPurchasePaymentBreakdown, money } from './purchase-payment-v68.js?v=116';
 
 const h = React.createElement;
 const PAYMENT_OPTIONS = [

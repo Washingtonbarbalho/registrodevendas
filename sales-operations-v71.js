@@ -5,7 +5,7 @@ import {
   isTermSale,
   sumMoney,
   toCents
-} from './financial-core-v70.js?v=114';
+} from './financial-core-v70.js?v=116';
 
 export const SALES_VIEW_DEFAULTS = Object.freeze({
   query: '',

@@ -1,4 +1,4 @@
-import { getBrazilDateString } from './utils.js';
+import { getBrazilDateString } from './utils.js?v=116';
 
 export const ANALYSIS_PERIOD_STORAGE_PREFIX = 'registro-vendas-periodo-compartilhado-v79:';
 

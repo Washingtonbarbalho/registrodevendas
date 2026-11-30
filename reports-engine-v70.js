@@ -1,11 +1,11 @@
-import { formatCurrency, formatDate, getBrazilDateString } from './utils.js';
+import { formatCurrency, formatDate, getBrazilDateString } from './utils.js?v=116';
 import {
   buildReport as buildLegacyReport,
   PAYMENT_FILTERS,
   paymentLabel,
   REPORT_DEFINITIONS,
   reportPeriodLabel
-} from './reports-engine-v65.js';
+} from './reports-engine-v65.js?v=116';
 import {
   allocateMoney,
   buildFinancialLedger,
@@ -15,6 +15,7 @@ import {
   getDirectSaleNet,
   getPurchaseGroups,
   getSalesAccrualSummary,
+  getSaleOriginalValues,
   inFinancialPeriod,
   isTermSale,
   money,
@@ -22,7 +23,7 @@ import {
   sumMoney,
   summarizeFinancialLedger,
   toCents
-} from './financial-core-v70.js';
+} from './financial-core-v70.js?v=116';
 
 export { PAYMENT_FILTERS, paymentLabel, REPORT_DEFINITIONS, reportPeriodLabel };
 
@@ -164,7 +165,7 @@ const salesReport = context => {
         momentLabel(event.date, event.createdAt),
         sale.customerName || 'Venda avulsa',
         paymentLabel(paymentKey(sale)),
-        'Cancelamento de mês anterior',
+        event.type === 'exchange' ? 'Troca de mês anterior' : 'Cancelamento de mês anterior',
         formatCurrency(-event.canceledContractValue),
         formatCurrency(-event.profitImpactAmount),
         '—',
@@ -224,12 +225,12 @@ const saleProfitReport = context => {
   }));
 
   accrual.cancellations.forEach(({ sale, event }) => {
-    const canceledNet = sale.saleType === 'direct' ? event.storeImpactAmount : event.canceledContractValue;
+    const canceledNet = event.revenueImpactAmount ?? (sale.saleType === 'direct' ? event.storeImpactAmount : event.canceledContractValue);
     rows.push({
       sortProfit: -event.profitImpactAmount,
       columns: [
         momentLabel(event.date, event.createdAt),
-        `${sale.customerName || 'Venda avulsa'} · Cancelamento`,
+        `${sale.customerName || 'Venda avulsa'} · ${event.type === 'exchange' ? 'Troca' : 'Cancelamento'}`,
         paymentLabel(paymentKey(sale)),
         formatCurrency(-event.canceledContractValue),
         formatCurrency(-canceledNet),
@@ -290,13 +291,18 @@ const productsReport = context => {
 
   accrual.origins.forEach(sale => applyItems(sale.items || [], saleNet(sale), saleCost(sale), 1));
   accrual.cancellations.forEach(({ sale, event }) => {
+    if (event.version === 116) {
+      (event.items || []).forEach(item => applyItems([item], item.revenueAmount, item.cost, -1));
+      (event.replacements || []).forEach(item => applyItems([item], item.revenueAmount, item.cost, 1));
+      return;
+    }
     const eventItems = Array.isArray(event.items) && event.items.length ? event.items : sale.items || [];
     const normalizedItems = eventItems.map(item => ({
       ...item,
       price: item.amount ?? item.price,
       cost: item.canceledCostAmount ?? item.cost
     }));
-    const canceledNet = sale.saleType === 'direct' ? event.storeImpactAmount : event.canceledContractValue;
+    const canceledNet = event.revenueImpactAmount ?? (sale.saleType === 'direct' ? event.storeImpactAmount : event.canceledContractValue);
     applyItems(normalizedItems, canceledNet, event.canceledCostAmount, -1);
   });
 
@@ -348,6 +354,7 @@ const stockReport = context => {
   accrual.cancellations.forEach(({ sale, event }) => {
     const items = Array.isArray(event.items) && event.items.length ? event.items : sale.items || [];
     items.forEach(item => addQuantity(soldByProduct, item.productId || item.productName || item.name, -quantity(item.quantity)));
+    (event.replacements || []).forEach(item => addQuantity(soldByProduct, item.productId || item.productName || item.name, quantity(item.quantity)));
   });
 
   groups.forEach(group => group.items.forEach(item => {
@@ -650,6 +657,21 @@ const creditReport = context => {
 export const buildReport = context => {
   const normalized = { paymentFilter: 'all', sales: [], products: [], customers: [], financialData: {}, ...context };
   switch (normalized.reportId) {
+    case 'card-fees': {
+      const projected = projectSalesAsOf(normalized.sales, normalized.endDate);
+      const sources = projected.flatMap(sale => [
+        getSaleOriginalValues(sale),
+        ...(sale.additionalReceipts || []).filter(receipt => ['credit', 'debit'].includes(receipt.method)
+          && (normalized.paymentFilter === 'all' || normalized.paymentFilter === receipt.method)).map(receipt => ({
+          id: receipt.id, customerName: (sale.customerName || 'Cliente') + ' · diferença de troca', saleType: 'direct', status: 'completed',
+          saleDate: receipt.date, saleDateTime: receipt.timestamp, paymentMethod: receipt.method, cardInstallments: receipt.cardInstallments,
+          totalPrice: receipt.amount, cardAmount: receipt.amount, netReceived: receipt.netAmount, entryAmount: 0, cancellations: [],
+          feeConfig: { value: receipt.fee, percent: receipt.percent, type: receipt.feeType }
+        }))
+      ]).filter(sale => normalized.paymentFilter === 'all' || sale.paymentMethod === normalized.paymentFilter);
+      const result = buildLegacyReport({ ...normalized, sales: sources });
+      return { ...result, notes: [...(result.notes || []), 'Inclui operações de cartão usadas para receber diferenças de troca. As devoluções estão no Financeiro.'] };
+    }
     case 'result': return resultReport(normalized);
     case 'sales': return salesReport(normalized);
     case 'sale-profit': return saleProfitReport(normalized);

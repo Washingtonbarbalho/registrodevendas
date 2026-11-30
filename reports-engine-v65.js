@@ -1,5 +1,6 @@
-import { formatCurrency, formatDate, getBrazilDateString } from './utils.js';
-import { buildReport as buildBaseReport } from './reports-engine-v62.js';
+import { getDirectSaleNet } from './financial-core-v70.js?v=116';
+import { formatCurrency, formatDate, getBrazilDateString } from './utils.js?v=116';
+import { buildReport as buildBaseReport } from './reports-engine-v62.js?v=116';
 
 export const REPORT_DEFINITIONS = [
   { id:'result', number:1, title:'Resultado financeiro', description:'Faturamento, custos, lucro, entradas, saídas e resultado do período.' },
@@ -33,7 +34,7 @@ const metric=(label,value,type='currency',tone='')=>({label,value,type,tone,disp
 const chart=(title,items)=>({title,items:(items||[]).map(x=>({...x,value:n(x.value),display:x.display||formatCurrency(x.value)}))});
 const report=(id,title,subtitle,metrics,columns,rows,ch=null,notes=[])=>({id,title,subtitle,metrics,columns,rows,chart:ch,notes});
 
-const directNet=s=>{const saved=s?.netReceived!==undefined&&s?.netReceived!==null&&s?.netReceived!==''?n(s.netReceived):Math.max(0,n(s.totalPrice)-n(s.feeConfig?.value));const refunds=sum(s?.cancellations||[],e=>e?.storeImpactAmount??e?.refundAmount??0);return m(Math.max(0,saved-refunds));};
+const directNet=s=>{if(s?.saleAdjustmentsVersion)return getDirectSaleNet(s);const saved=s?.netReceived!==undefined&&s?.netReceived!==null&&s?.netReceived!==''?n(s.netReceived):Math.max(0,n(s.totalPrice)-n(s.feeConfig?.value));const refunds=sum(s?.cancellations||[],e=>e?.storeImpactAmount??e?.refundAmount??0);return m(Math.max(0,saved-refunds));};
 const saleNet=s=>s?.saleType==='direct'?directNet(s):m(s?.totalPrice);
 const saleProfit=s=>m(saleNet(s)-n(s?.totalCost));
 const histAmount=h=>!h||h.type==='abatement'?0:m(n(h.amount)+(h.type==='full_surplus'?n(h.surplus):0));

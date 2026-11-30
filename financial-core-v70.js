@@ -68,6 +68,39 @@ export const getDirectSaleNet = sale => {
   return money(Math.max(0, finiteNumber(sale?.totalPrice) - finiteNumber(sale?.feeConfig?.value)));
 };
 
+// Valores atuais na venda; os deltas preservam a apuração e a carteira de datas anteriores.
+export const applySaleAdjustmentValues = (sale, events, direction = -1) => {
+  const result = { ...sale, items: (sale.items || []).map(item => ({ ...item })) };
+  for (const event of events) {
+    for (const [key, delta] of Object.entries(event.valueChanges || {})) {
+      result[key] = fromCents(toCents(result[key]) + direction * delta);
+    }
+    for (const [key, changes] of Object.entries(event.nestedChanges || {})) {
+      result[key] = { ...(result[key] || {}) };
+      for (const [field, delta] of Object.entries(changes)) result[key][field] = fromCents(toCents(result[key][field]) + direction * delta);
+      if (key === 'installmentInterest') result[key].applied = toCents(result[key].value) > 0;
+    }
+    for (const change of event.itemChanges || []) {
+      const item = result.items[change.index];
+      if (!item) continue;
+      item.quantity = Number(item.quantity || 0) + direction * change.quantity;
+      item.price = fromCents(toCents(item.price) + direction * change.price);
+      item.cost = fromCents(toCents(item.cost) + direction * change.cost);
+    }
+    if (event.typeChange) {
+      result.saleType = direction < 0 ? event.typeChange.before : event.typeChange.after;
+      result.paymentMethod = direction < 0 ? event.typeChange.paymentMethodBefore : 'mixed';
+    }
+  }
+  return result;
+};
+
+export const getSaleOriginalValues = sale => {
+  if (!sale?.saleAdjustmentsVersion || sale.__valuesAtOrigin) return sale;
+  const events = (sale.cancellations || []).filter(event => event.version === 116);
+  return { ...applySaleAdjustmentValues(sale, [...events].reverse()), __valuesAtOrigin: true };
+};
+
 export const getHistoryCashAmount = history => {
   if (!history || history.type === 'abatement') return 0;
   return fromCents(toCents(history.amount) + (history.type === 'full_surplus' ? toCents(history.surplus) : 0));
@@ -260,6 +293,7 @@ export const buildSalePaymentEvents = sale => {
       date: cleanFinancialDate(sale.saleDate),
       dateTime: sale.saleDateTime || '',
       amount: money(sale.entryAmount),
+      netAmount: money(sale.entryNetAmount ?? sale.entryAmount),
       kind: 'entry',
       installmentIndex: -1,
       sale
@@ -301,6 +335,10 @@ export const buildSalePaymentEvents = sale => {
       }
     }
   });
+  (sale?.additionalReceipts || []).forEach(receipt => rows.push({
+    id: receipt.id, date: cleanFinancialDate(receipt.date), dateTime: receipt.timestamp || '',
+    amount: money(receipt.amount), netAmount: money(receipt.netAmount ?? receipt.amount), kind: 'exchange-difference', receipt, sale
+  }));
   return rows.sort((a, b) => String(a.date).localeCompare(String(b.date))
     || String(a.dateTime).localeCompare(String(b.dateTime)) || String(a.id).localeCompare(String(b.id)));
 };
@@ -358,21 +396,24 @@ export const buildFinancialLedger = ({ sales = [], products = [], financialData 
   const rows = [];
   for (const sale of Array.isArray(sales) ? sales : []) {
     const cancellations = getSaleCancellationEvents(sale);
-    if (sale?.saleType === 'direct') {
-      const amount = getDirectSaleNet(sale);
+    const origin = getSaleOriginalValues(sale);
+    if (origin?.saleType === 'direct') {
+      const amount = getDirectSaleNet(origin);
       const date = cleanFinancialDate(sale?.saleDate);
       if (toCents(amount) > 0 && date) rows.push({
         id: `direct-${sale.id}`, type: 'income', date, dateTime: sale.saleDateTime || '', amount,
         description: `Venda · ${sale.customerName || 'Venda avulsa'}`,
-        detail: sale.paymentMethod === 'credit' ? `Cartão de crédito · ${sale.cardInstallments || 1}x` : paymentLabel(sale.paymentMethod),
+        detail: origin.paymentMethod === 'credit' ? `Cartão de crédito · ${origin.cardInstallments || 1}x` : paymentLabel(origin.paymentMethod),
         source: 'sale', sale
       });
-    } else if (isTermSale(sale)) {
-      buildSalePaymentEvents(sale).forEach(event => rows.push({
+    }
+    if (isTermSale(sale) || sale.additionalReceipts?.length) {
+      buildSalePaymentEvents(sale).filter(event => origin.saleType !== 'direct' || event.kind !== 'entry').forEach(event => rows.push({
         ...event,
+        amount: money(event.netAmount ?? event.amount),
         type: 'income',
-        description: event.kind === 'entry' ? `Entrada · ${sale.customerName || 'Cliente'}` : `Recebimento · ${sale.customerName || 'Cliente'}`,
-        detail: event.kind === 'entry' ? 'Venda a prazo' : `Parcela ${event.installment?.number || event.installmentIndex + 1}`,
+        description: event.kind === 'exchange-difference' ? `Diferença de troca · ${sale.customerName || 'Cliente'}` : event.kind === 'entry' ? `Entrada · ${sale.customerName || 'Cliente'}` : `Recebimento · ${sale.customerName || 'Cliente'}`,
+        detail: event.kind === 'exchange-difference' ? paymentLabel(event.receipt?.method) : event.kind === 'entry' ? 'Venda a prazo' : `Parcela ${event.installment?.number || event.installmentIndex + 1}`,
         source: 'sale'
       }));
     }
@@ -382,7 +423,7 @@ export const buildFinancialLedger = ({ sales = [], products = [], financialData 
         id: `sale-refund-${sale.id}-${event.id || index}`, type: 'expense', date: event.date,
         dateTime: event.createdAt || '', amount: event.storeImpactAmount,
         description: `Estorno de venda · ${sale.customerName || 'Venda avulsa'}`,
-        detail: `${event.type === 'partial' ? 'Cancelamento parcial' : 'Cancelamento total'}${event.reason ? ` · ${event.reason}` : ''}`,
+        detail: `${event.type === 'exchange' ? 'Diferença devolvida na troca' : event.type === 'partial' ? 'Cancelamento parcial' : 'Cancelamento total'}${event.reason ? ` · ${event.reason}` : ''}`,
         source: 'sale-refund', sale, cancellation: event
       });
     });
@@ -468,7 +509,7 @@ export const getSalesAccrualSummary = (sales = [], startDate, endDate) => {
   const origins = [];
   const cancellations = [];
   for (const sale of Array.isArray(sales) ? sales : []) {
-    if (inFinancialPeriod(sale?.saleDate, startDate, endDate)) origins.push(sale);
+    if (inFinancialPeriod(sale?.saleDate, startDate, endDate)) origins.push(getSaleOriginalValues(sale));
     getSaleCancellationEvents(sale).forEach(event => {
       if (inFinancialPeriod(event.date, startDate, endDate)) cancellations.push({ sale, event });
     });
@@ -476,7 +517,7 @@ export const getSalesAccrualSummary = (sales = [], startDate, endDate) => {
   const originalGross = sumMoney(origins, sale => sale.totalPrice);
   const canceledGross = sumMoney(cancellations, item => item.event.canceledContractValue);
   const originalNet = sumMoney(origins, sale => sale.saleType === 'direct' ? getDirectSaleNet(sale) : sale.totalPrice);
-  const canceledNet = sumMoney(cancellations, item => item.sale.saleType === 'direct' ? item.event.storeImpactAmount : item.event.canceledContractValue);
+  const canceledNet = sumMoney(cancellations, item => item.event.revenueImpactAmount ?? (item.sale.saleType === 'direct' ? item.event.storeImpactAmount : item.event.canceledContractValue));
   const originalCost = sumMoney(origins, sale => sale.totalCost);
   const canceledCost = sumMoney(cancellations, item => item.event.canceledCostAmount);
   const gross = fromCents(toCents(originalGross) - toCents(canceledGross));
@@ -505,64 +546,39 @@ export const getSalesAccrualSummary = (sales = [], startDate, endDate) => {
 };
 
 export const getRealizedSalesProfit = (sales = [], startDate, endDate) => {
-  let totalCents = 0;
-
-  for (const sale of Array.isArray(sales) ? sales : []) {
-    const cancellations = getSaleCancellationEvents(sale);
-    if (sale?.saleType === 'direct') {
-      if (inFinancialPeriod(sale.saleDate, startDate, endDate)) {
-        totalCents += toCents(getDirectSaleNet(sale)) - toCents(sale.totalCost);
+  let result = 0;
+  for (const sale of sales) {
+    const origin = getSaleOriginalValues(sale);
+    const payments = buildSalePaymentEvents(sale).filter(event => origin.saleType !== 'direct' || event.kind !== 'entry');
+    if (origin.saleType === 'direct') payments.unshift({ date: cleanFinancialDate(origin.saleDate), dateTime: origin.saleDateTime || '', amount: getDirectSaleNet(origin) });
+    let revenue = toCents(origin.saleType === 'direct' ? getDirectSaleNet(origin) : origin.totalPrice);
+    let cost = toCents(origin.totalCost), received = 0, recognized = 0;
+    const events = [...payments.map(event => ({ ...event, eventType: 'payment' })),
+      ...getSaleCancellationEvents(sale).map(event => ({ ...event, dateTime: event.createdAt || '', eventType: 'adjustment' }))]
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.dateTime).localeCompare(String(b.dateTime))
+        || (a.eventType === b.eventType ? 0 : a.eventType === 'payment' ? -1 : 1));
+    for (const event of events) {
+      if (event.eventType === 'payment') received += toCents(event.netAmount ?? event.amount);
+      else {
+        revenue -= toCents(event.revenueImpactAmount ?? (origin.saleType === 'direct' ? event.storeImpactAmount : event.canceledContractValue));
+        cost -= toCents(event.canceledCostAmount);
+        received -= toCents(event.storeImpactAmount);
       }
-      cancellations.forEach(event => {
-        if (inFinancialPeriod(event.date, startDate, endDate)) totalCents -= toCents(event.profitImpactAmount);
-      });
-      continue;
+      const next = Math.max(0, Math.min(revenue - cost, received - cost));
+      if (inFinancialPeriod(event.date, startDate, endDate)) result += next - recognized;
+      recognized = next;
     }
-    if (!isTermSale(sale)) continue;
-
-    const events = [
-      ...buildSalePaymentEvents(sale).map(event => ({ ...event, eventType: 'payment' })),
-      ...cancellations.map(event => ({ ...event, dateTime: event.createdAt || '', eventType: 'cancellation' }))
-    ].sort((left, right) => String(left.date).localeCompare(String(right.date))
-      || String(left.dateTime || '').localeCompare(String(right.dateTime || ''))
-      || (left.eventType === 'payment' ? -1 : 1));
-
-    const costCents = Math.max(0, toCents(sale.totalCost));
-    const limitCents = Math.max(0, toCents(sale.totalPrice) - costCents);
-    let recoveredCostCents = 0;
-    let recognizedProfitCents = 0;
-
-    events.forEach(event => {
-      if (event.eventType === 'cancellation') {
-        const reversed = event.type === 'total'
-          ? recognizedProfitCents
-          : Math.min(recognizedProfitCents, Math.max(0, toCents(event.profitImpactAmount)));
-        recognizedProfitCents -= reversed;
-        if (inFinancialPeriod(event.date, startDate, endDate)) totalCents -= reversed;
-        return;
-      }
-
-      const receivedCents = Math.max(0, toCents(event.amount));
-      const costPartCents = Math.min(receivedCents, Math.max(0, costCents - recoveredCostCents));
-      const recognized = Math.min(
-        Math.max(0, receivedCents - costPartCents),
-        Math.max(0, limitCents - recognizedProfitCents)
-      );
-      recoveredCostCents += costPartCents;
-      recognizedProfitCents += recognized;
-      if (inFinancialPeriod(event.date, startDate, endDate)) totalCents += recognized;
-    });
   }
-
-  return fromCents(totalCents);
+  return fromCents(result);
 };
 
 const projectInstallmentAsOf = (installment, endDate) => {
   const history = Array.isArray(installment?.history) ? installment.history : [];
-  const face = getInstallmentFaceAmount(installment);
+  const futureReductions = (installment.cancellationAdjustments || []).filter(event => cleanFinancialDate(event.date) > endDate);
+  const face = fromCents(toCents(getInstallmentFaceAmount(installment)) + toCents(sumMoney(futureReductions, event => event.amount)));
   if (history.length === 0) {
     const wasPaid = !!installment?.paid && !!installment?.paidAt && cleanFinancialDate(installment.paidAt) <= endDate;
-    return { ...installment, originalAmount: face, amount: wasPaid ? 0 : face, paid: wasPaid, paidAt: wasPaid ? cleanFinancialDate(installment.paidAt) : null };
+    return { ...installment, originalAmount: face, amount: wasPaid ? 0 : face, paid: wasPaid || toCents(face) === 0, paidAt: wasPaid ? cleanFinancialDate(installment.paidAt) : null };
   }
   const visibleHistory = history.filter(item => {
     const date = cleanFinancialDate(item?.date || item?.timestamp);
@@ -576,24 +592,26 @@ const projectInstallmentAsOf = (installment, endDate) => {
     originalAmount: face,
     amount: fromCents(remaining),
     paid,
-    paidAt: paid && installment?.paidAt && cleanFinancialDate(installment.paidAt) <= endDate ? cleanFinancialDate(installment.paidAt) : paid ? cleanFinancialDate(visibleHistory[visibleHistory.length - 1]?.date) : null,
+    paidAt: installment.settledByCancellation && paid && (installment.cancellationAdjustments || []).some(event => event.date <= endDate)
+      ? null : paid && installment?.paidAt && cleanFinancialDate(installment.paidAt) <= endDate ? cleanFinancialDate(installment.paidAt) : paid ? cleanFinancialDate(visibleHistory[visibleHistory.length - 1]?.date) : null,
     history: visibleHistory
   };
 };
 
 export const projectSalesAsOf = (sales = [], endDate) => (Array.isArray(sales) ? sales : []).map(sale => {
-  const cancellations = getSaleCancellationEvents(sale).filter(event => !event.date || event.date <= endDate);
-  const installments = (Array.isArray(sale?.installments) ? sale.installments : []).map(item => projectInstallmentAsOf(item, endDate));
-  const cancellationTotal = toCents(sumMoney(cancellations, event => event.canceledContractValue));
-  const canceledAtDate = sale?.status === 'canceled' && cancellations.length > 0
-    && (cancellations.some(event => event.type === 'total') || cancellationTotal >= Math.max(0, toCents(sale?.totalPrice)));
-  const inferredStatus = sale?.saleType === 'direct' || (installments.length > 0 && installments.every(item => item.paid)) ? 'completed' : 'active';
-  return {
-    ...sale,
-    installments,
-    cancellations,
-    status: canceledAtDate ? 'canceled' : sale?.status === 'canceled' ? inferredStatus : sale?.status === 'completed' && installments.length > 0 && installments.some(item => !item.paid) ? 'active' : sale.status
-  };
+  const allEvents = getSaleCancellationEvents(sale);
+  const cancellations = allEvents.filter(event => !event.date || event.date <= endDate);
+  const modern = allEvents.filter(event => event.version === 116);
+  const base = sale.__valuesAtOrigin
+    ? applySaleAdjustmentValues(sale, modern.filter(event => !event.date || event.date <= endDate), 1)
+    : applySaleAdjustmentValues(sale, modern.filter(event => event.date > endDate).reverse());
+  const installments = (Array.isArray(sale?.installments) ? sale.installments : [])
+    .filter(item => !item.createdDate || item.createdDate <= endDate).map(item => projectInstallmentAsOf(item, endDate));
+  const canceledAtDate = sale?.status === 'canceled' && cancellations.some(event => event.type === 'total');
+  const inferred = base.saleType === 'direct' || (installments.length > 0 && installments.every(item => item.paid)) ? 'completed' : 'active';
+  return { ...base, __valuesAtOrigin: false, installments, installmentsCount: sale.saleAdjustmentsVersion ? installments.length : installments.length || sale.installmentsCount,
+    additionalReceipts: (sale.additionalReceipts || []).filter(item => cleanFinancialDate(item.date) <= endDate), cancellations,
+    status: canceledAtDate ? 'canceled' : sale.status === 'canceled' || (sale.status === 'completed' && installments.some(item => !item.paid)) ? inferred : sale.status };
 });
 
 const cloneInstallments = installments => (Array.isArray(installments) ? installments : []).map(item => ({
@@ -751,7 +769,7 @@ export const applySelectedInstallmentsPayment = (
   };
 };
 
-export const reverseInstallmentPayment = (installments, installmentIndex, historyIndex, expectedTimestamp = '') => {
+export const reverseInstallmentPayment = (installments, installmentIndex, historyIndex, expectedTimestamp = '', options = {}) => {
   const rows = cloneInstallments(installments);
   const index = parseInt(installmentIndex, 10);
   const selected = rows[index];
@@ -764,13 +782,18 @@ export const reverseInstallmentPayment = (installments, installmentIndex, histor
   if (!history || history.type === 'abatement') throw new FinancialCalculationError('invalid-reversal', 'O pagamento já foi alterado ou não pode ser estornado diretamente.');
 
   if (history.type === 'group_payment' && history.batchId) {
+    const originalDiscounts = rows.map(item => item.history.filter(entry => entry?.type === 'group_payment' && entry?.batchId === history.batchId)
+      .reduce((sum, entry) => sum + Math.max(0, toCents(entry.discount)), 0));
+    const originalTotalDiscount = originalDiscounts.reduce((sum, value) => sum + value, 0);
+    const retainedDiscount = options.discountCap == null ? originalTotalDiscount : Math.min(originalTotalDiscount, Math.max(0, toCents(options.discountCap)));
+    const discountParts = allocateMoney(fromCents(retainedDiscount), originalDiscounts.map(fromCents)).map(toCents);
     let reversedAmountCents = 0;
     let reversedDiscountCents = 0;
-    rows.forEach(item => {
+    rows.forEach((item, itemIndex) => {
       const groupedHistory = item.history.filter(entry => entry?.type === 'group_payment' && entry?.batchId === history.batchId);
       if (groupedHistory.length === 0) return;
       const restoredCashCents = groupedHistory.reduce((sum, entry) => sum + Math.max(0, toCents(entry.amount)), 0);
-      const restoredDiscountCents = groupedHistory.reduce((sum, entry) => sum + Math.max(0, toCents(entry.discount)), 0);
+      const restoredDiscountCents = discountParts[itemIndex];
       const restoredOpenCents = restoredCashCents + restoredDiscountCents;
       item.history = item.history.filter(entry => !(entry?.type === 'group_payment' && entry?.batchId === history.batchId));
       item.amount = fromCents(toCents(item.amount) + restoredOpenCents);

@@ -1,7 +1,7 @@
 import React from 'https://esm.sh/react@18.2.0';
 import { Search, Tag, Plus, ChevronRight, PackageSearch, Boxes } from 'https://esm.sh/lucide-react@0.292.0';
-import { formatCurrency, getBrazilDateString } from './utils.js';
-import { Pagination } from './components.js';
+import { formatCurrency, getBrazilDateString } from './utils.js?v=116';
+import { Pagination } from './components.js?v=116';
 
 export const AbaProdutos = ({ productSearch, setProductSearch, paginatedProducts, sortedProducts, productsPage, setProductsPage, setProductDetailsData, setProductModalData, onBatchMovement, ITEMS_PER_PAGE }) => {
     return React.createElement('section', { className: "page-stack animate-fade-in" },

@@ -4,9 +4,9 @@ import {
   CalendarDays, Check, Clipboard, Crosshair, DollarSign, Edit3, MessageCircle,
   RefreshCw, Search, ShoppingBag, Target, TrendingUp, Users, X
 } from 'https://esm.sh/lucide-react@0.292.0';
-import { doc, onSnapshot, serverTimestamp, updateDoc } from './firestore-runtime-v94.js?v=114';
-import { db, APP_ID } from './firebase-config.js?v=114';
-import { formatCurrency, formatDate, getBrazilDateString } from './utils.js';
+import { doc, onSnapshot, serverTimestamp, updateDoc } from './firestore-runtime-v94.js?v=116';
+import { db, APP_ID } from './firebase-config.js?v=116';
+import { formatCurrency, formatDate, getBrazilDateString } from './utils.js?v=116';
 import {
   buildCollectionMessage,
   buildCollectionQueue,
@@ -16,7 +16,7 @@ import {
   calculateMonthlyGoals,
   commercialMonthBounds,
   normalizeCommercialGoals
-} from './commercial-engine-v74.js?v=114';
+} from './commercial-engine-v74.js?v=116';
 
 const h = React.createElement;
 const EMPTY_GOAL = { revenue: 0, salesCount: 0, recurringCustomers: 0 };

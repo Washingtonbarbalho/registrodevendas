@@ -1,11 +1,11 @@
-import { formatCurrency, formatDate, getBrazilDateString } from './utils.js';
+import { formatCurrency, formatDate, getBrazilDateString } from './utils.js?v=116';
 import {
   buildReport as buildAccountingReport,
   PAYMENT_FILTERS,
   paymentLabel,
   REPORT_DEFINITIONS as OPERATIONAL_REPORTS,
   reportPeriodLabel
-} from './reports-engine-v70.js?v=114';
+} from './reports-engine-v70.js?v=116';
 import {
   allocateMoney,
   buildFinancialLedger,
@@ -19,8 +19,8 @@ import {
   sumMoney,
   summarizeFinancialLedger,
   toCents
-} from './financial-core-v70.js';
-import { applyReportFilters, getProductCategory } from './report-filters-v79.js?v=114';
+} from './financial-core-v70.js?v=116';
+import { applyReportFilters, getProductCategory } from './report-filters-v79.js?v=116';
 
 export { PAYMENT_FILTERS, paymentLabel, reportPeriodLabel };
 
@@ -464,6 +464,7 @@ export const buildReplenishmentForecast = ({ products = [], sales = [], startDat
   accrual.cancellations.forEach(({ sale, event }) => {
     const items = Array.isArray(event.items) && event.items.length ? event.items : sale.items || [];
     items.forEach(item => add(item, -1));
+    (event.replacements || []).forEach(item => add(item, 1));
   });
   const anchor = getBrazilDateString();
 
@@ -553,12 +554,13 @@ export const buildProductAbcClassification = ({ sales = [], products = [], start
     sale.totalCost,
     1
   ));
-  accrual.cancellations.forEach(({ sale, event }) => applyItems(
-    Array.isArray(event.items) && event.items.length ? event.items : sale.items || [],
-    sale.saleType === 'direct' ? event.storeImpactAmount : event.canceledContractValue,
-    event.canceledCostAmount,
-    -1
-  ));
+  accrual.cancellations.forEach(({ sale, event }) => {
+    if (event.version === 116) {
+      (event.items || []).forEach(item => applyItems([item], item.revenueAmount, item.cost, -1));
+      (event.replacements || []).forEach(item => applyItems([item], item.revenueAmount, item.cost, 1));
+    } else applyItems(Array.isArray(event.items) && event.items.length ? event.items : sale.items || [],
+      event.revenueImpactAmount ?? (sale.saleType === 'direct' ? event.storeImpactAmount : event.canceledContractValue), event.canceledCostAmount, -1);
+  });
 
   products.forEach(product => {
     const key = String(product.id || product.name);
