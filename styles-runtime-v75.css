@@ -2655,7 +2655,7 @@ body > div[id="root"] > div[class*="bg-slate-900"][class*="z-[100]"] {
     isolation: isolate;
 }
 
-.customer-details-header {
+.app-modal-panel > div.customer-details-header:first-child {
     background: #0f172a !important;
 }
 
