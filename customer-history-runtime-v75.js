@@ -3,7 +3,7 @@ import React from 'https://esm.sh/react@18.2.0';
 import {
     ShoppingBag, Receipt, CreditCard, Banknote, QrCode
 } from 'https://esm.sh/lucide-react@0.292.0';
-import { formatCurrency, formatDate } from './utils.js?v=114';
+import { formatCurrency, formatDate } from './utils.js?v=115';
 
 const getSaleTypeLabel = sale => sale.saleType === 'direct' ? 'Venda no caixa' : 'Venda a prazo';
 

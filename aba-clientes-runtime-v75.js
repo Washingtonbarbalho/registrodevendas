@@ -2,11 +2,11 @@
 import React, { useRef, useState } from 'https://esm.sh/react@18.2.0';
 import { createPortal } from 'https://esm.sh/react-dom@18.2.0';
 import { Search, Phone, FileText, MapPin, ShieldCheck, ChevronRight, Plus, Users, X, Lock } from 'https://esm.sh/lucide-react@0.292.0';
-import { formatCurrency, analyzeCustomerCredit, maskMoney, parseMoney } from './utils.js?v=114';
-import { Pagination, MoneyInput } from './components.js?v=114';
-import { CustomerDetailsModal } from './modals-runtime-v75.js?v=114';
-import { db, auth, APP_ID } from './firebase-config.js?v=114';
-import { doc, updateDoc } from './firestore-runtime-v94.js?v=114';
+import { formatCurrency, analyzeCustomerCredit, maskMoney, parseMoney } from './utils.js?v=115';
+import { Pagination, MoneyInput } from './components.js?v=115';
+import { CustomerDetailsModal } from './modals-runtime-v75.js?v=115';
+import { db, auth, APP_ID } from './firebase-config.js?v=115';
+import { doc, updateDoc } from './firestore-runtime-v94.js?v=115';
 
 export const AbaClientes = ({ customers, customerActionOpen, customerSearch, setCustomerSearch, setCustomerModalData, paginatedCustomers, sales, requestDelete, sortedCustomers, customersPage, setCustomersPage, ITEMS_PER_PAGE }) => {
     const [detailsId, setDetailsId] = useState(null);
